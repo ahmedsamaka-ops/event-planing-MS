@@ -1,0 +1,816 @@
+openapi: 3.0.3
+info:
+  title: Event Service API
+  description: |
+    API de gestion des événements, offres promotionnelles et statistiques.
+    
+    **Fonctionnalités:**
+    - CRUD événements (Managers uniquement)
+    - Recherche événements (public)
+    - Gestion offres promotionnelles
+    - Statistiques pour managers
+    
+    **Authentification:** JWT Bearer Token (sauf recherche publique)
+  version: 1.0.0
+  contact:
+    name: Équipe Gestion Événementielle
+    email: support@gestion-events.ma
+
+servers:
+  - url: http://localhost:8082
+    description: Serveur de développement local
+  - url: http://localhost:8080/api/events
+    description: Via API Gateway
+  - url: https://api.gestion-events.ma/events
+    description: Production
+
+tags:
+  - name: Events - Public
+    description: Recherche et consultation (accès public)
+  - name: Events - Manager
+    description: Gestion événements (MANAGER uniquement)
+  - name: Offers
+    description: Gestion offres promotionnelles
+  - name: Statistics
+    description: Statistiques et analytics
+
+paths:
+  # ============================================
+  # ENDPOINTS PUBLICS (Recherche)
+  # ============================================
+  /search:
+    get:
+      tags:
+        - Events - Public
+      summary: Rechercher des événements
+      description: |
+        Recherche d'événements avec filtres multiples.
+        
+        **Accessible sans authentification**
+      operationId: searchEvents
+      security: []
+      parameters:
+        - name: region
+          in: query
+          description: Région de l'événement
+          required: false
+          schema:
+            type: string
+            example: "Casablanca"
+        - name: categorie
+          in: query
+          description: Catégorie d'événement
+          required: false
+          schema:
+            type: string
+            enum: [SPORTIF, SPECTACLE, CONFERENCE, CONCERT, FESTIVAL, THEATRE, EXPOSITION, AUTRE]
+            example: "SPORTIF"
+        - name: dateMin
+          in: query
+          description: Date minimum (format ISO 8601)
+          schema:
+            type: string
+            format: date
+            example: "2026-02-01"
+        - name: dateMax
+          in: query
+          description: Date maximum
+          schema:
+            type: string
+            format: date
+            example: "2026-02-28"
+        - name: prixMin
+          in: query
+          description: Prix minimum
+          schema:
+            type: number
+            format: double
+            minimum: 0
+            example: 0
+        - name: prixMax
+          in: query
+          description: Prix maximum
+          schema:
+            type: number
+            format: double
+            example: 500
+        - name: motsCles
+          in: query
+          description: Recherche dans titre et description
+          schema:
+            type: string
+            example: "football"
+        - name: page
+          in: query
+          description: Numéro de page (0-indexed)
+          schema:
+            type: integer
+            default: 0
+            example: 0
+        - name: size
+          in: query
+          description: Taille de la page
+          schema:
+            type: integer
+            default: 10
+            minimum: 1
+            maximum: 100
+            example: 10
+        - name: sort
+          in: query
+          description: Tri (champ,direction)
+          schema:
+            type: string
+            default: "dateDebut,asc"
+            example: "dateDebut,asc"
+      responses:
+        '200':
+          description: Liste des événements trouvés
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventPageResponse'
+              examples:
+                withResults:
+                  value:
+                    content:
+                      - id: 42
+                        titre: "Match Raja vs WAC"
+                        description: "Derby casablancais"
+                        categorie: "SPORTIF"
+                        lieu: "Stade Mohammed V"
+                        region: "Casablanca"
+                        dateDebut: "2026-03-15T20:00:00Z"
+                        dateFin: "2026-03-15T22:00:00Z"
+                        prix: 200.00
+                        prixPromo: 120.00
+                        placesDisponibles: 5000
+                        placesTotales: 10000
+                        nombreVues: 1250
+                        hasActiveOffer: true
+                        tauxOccupation: 50.0
+                    page: 0
+                    size: 10
+                    totalElements: 45
+                    totalPages: 5
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /{id}:
+    get:
+      tags:
+        - Events - Public
+      summary: Obtenir les détails d'un événement
+      description: |
+        Récupère toutes les informations d'un événement.
+        
+        **Incrémente le compteur de vues**
+      operationId: getEventById
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: ID de l'événement
+          schema:
+            type: integer
+            format: int64
+            example: 42
+      responses:
+        '200':
+          description: Détails de l'événement
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventDetailResponse'
+              examples:
+                withOffer:
+                  value:
+                    id: 42
+                    titre: "Match Raja vs WAC"
+                    description: "Derby casablancais au stade Mohammed V"
+                    categorie: "SPORTIF"
+                    lieu: "Stade Mohammed V"
+                    region: "Casablanca"
+                    dateDebut: "2026-03-15T20:00:00Z"
+                    dateFin: "2026-03-15T22:00:00Z"
+                    prix: 200.00
+                    prixPromo: 120.00
+                    placesDisponibles: 5000
+                    placesTotales: 10000
+                    managerId: 5
+                    nombreVues: 1251
+                    actif: true
+                    dateCreation: "2026-01-15T10:00:00Z"
+                    images: 
+                      - "https://cdn.events.ma/images/event-42-1.jpg"
+                      - "https://cdn.events.ma/images/event-42-2.jpg"
+                    activeOffer:
+                      id: 10
+                      prixPromo: 120.00
+                      pourcentageReduction: 40
+                      dateExpiration: "2026-02-28T23:59:59Z"
+                      joursRestants: 30
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  # ============================================
+  # ENDPOINTS MANAGER (CRUD Événements)
+  # ============================================
+  /:
+    post:
+      tags:
+        - Events - Manager
+      summary: Créer un nouvel événement
+      description: |
+        Créer un événement (réservé aux MANAGER).
+        
+        **Règles:**
+        - dateDebut < dateFin
+        - dateDebut > maintenant + 24h
+        - placesTotales > 0
+        - prix >= 0
+      operationId: createEvent
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/EventCreateRequest'
+      responses:
+        '201':
+          description: Événement créé avec succès
+          headers:
+            Location:
+              description: URI du nouvel événement
+              schema:
+                type: string
+                example: "/api/events/42"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventDetailResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Rôle MANAGER requis
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    
+    put:
+      tags:
+        - Events - Manager
+      summary: Modifier un événement
+      description: |
+        Modifier un événement existant.
+        
+        **Contraintes:**
+        - Doit être le propriétaire (managerId)
+        - Impossible de réduire placesTotales < places réservées
+      operationId: updateEvent
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventUpdateRequest'
+      responses:
+        '200':
+          description: Événement modifié
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventDetailResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Pas le propriétaire
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    
+    delete:
+      tags:
+        - Events - Manager
+      summary: Supprimer un événement
+      description: |
+        Supprimer un événement (soft delete).
+        
+        **Règle:** Impossible si réservations actives
+      operationId: deleteEvent
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '204':
+          description: Événement supprimé
+        '400':
+          description: Réservations actives existent
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                timestamp: "2026-01-29T10:30:00Z"
+                status: 400
+                error: "Bad Request"
+                message: "Impossible de supprimer: 15 réservations actives"
+                path: "/api/events/42"
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /manager/{managerId}:
+    get:
+      tags:
+        - Events - Manager
+      summary: Lister les événements d'un manager
+      description: Récupère tous les événements créés par un manager
+      operationId: getEventsByManager
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: managerId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Liste des événements
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/EventSummaryResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  # ============================================
+  # ENDPOINTS OFFRES
+  # ============================================
+  /{id}/offers:
+    post:
+      tags:
+        - Offers
+      summary: Créer une offre promotionnelle
+      description: |
+        Créer une offre sur un événement.
+        
+        **Règles:**
+        - Une seule offre active par événement
+        - prixPromo < prixNormal
+        - reduction entre 1% et 80%
+        - dateExpiration < dateDebut événement
+      operationId: createOffer
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: ID de l'événement
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OfferCreateRequest'
+            examples:
+              fixedPrice:
+                summary: Prix promotionnel fixe
+                value:
+                  prixPromo: 120.00
+                  dateDebut: "2026-02-01T00:00:00Z"
+                  dateExpiration: "2026-02-28T23:59:59Z"
+                  description: "Promo Février -40%"
+              percentage:
+                summary: Réduction en pourcentage
+                value:
+                  pourcentageReduction: 40
+                  dateDebut: "2026-02-01T00:00:00Z"
+                  dateExpiration: "2026-02-28T23:59:59Z"
+                  description: "Réduction de 40%"
+      responses:
+        '201':
+          description: Offre créée et notifications envoyées
+          headers:
+            Location:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OfferResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          description: Offre active déjà existante
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  # ============================================
+  # ENDPOINTS STATISTIQUES
+  # ============================================
+  /{id}/statistics:
+    get:
+      tags:
+        - Statistics
+      summary: Obtenir les statistiques d'un événement
+      description: |
+        Statistiques détaillées pour le tableau de bord manager.
+        
+        **Métriques:**
+        - Nombre de vues
+        - Total réservations
+        - Revenue généré
+        - Taux d'occupation
+        - Taux de conversion
+      operationId: getEventStatistics
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - name: period
+          in: query
+          description: Période d'analyse
+          schema:
+            type: string
+            enum: [LAST_7_DAYS, LAST_30_DAYS, LAST_90_DAYS, ALL_TIME]
+            default: LAST_30_DAYS
+      responses:
+        '200':
+          description: Statistiques de l'événement
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventStatisticsResponse'
+              example:
+                eventId: 42
+                nombreVues: 1250
+                totalReservations: 45
+                totalPlacesReservees: 89
+                totalRevenue: 13500.00
+                tauxOccupation: 17.8
+                tauxConversion: 3.6
+                revenueMoyen: 300.00
+                placesDisponibles: 4911
+                period: "LAST_30_DAYS"
+                calculatedAt: "2026-01-29T10:30:00Z"
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    EventPageResponse:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/EventSummaryResponse'
+        page:
+          type: integer
+        size:
+          type: integer
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+
+    EventSummaryResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        titre:
+          type: string
+        categorie:
+          type: string
+          enum: [SPORTIF, SPECTACLE, CONFERENCE, CONCERT, FESTIVAL, THEATRE, EXPOSITION, AUTRE]
+        lieu:
+          type: string
+        region:
+          type: string
+        dateDebut:
+          type: string
+          format: date-time
+        prix:
+          type: number
+          format: double
+        prixPromo:
+          type: number
+          format: double
+          nullable: true
+        placesDisponibles:
+          type: integer
+        hasActiveOffer:
+          type: boolean
+        tauxOccupation:
+          type: number
+          format: double
+
+    EventDetailResponse:
+      allOf:
+        - $ref: '#/components/schemas/EventSummaryResponse'
+        - type: object
+          properties:
+            description:
+              type: string
+            dateFin:
+              type: string
+              format: date-time
+            placesTotales:
+              type: integer
+            managerId:
+              type: integer
+              format: int64
+            nombreVues:
+              type: integer
+              format: int64
+            actif:
+              type: boolean
+            dateCreation:
+              type: string
+              format: date-time
+            images:
+              type: array
+              items:
+                type: string
+            activeOffer:
+              $ref: '#/components/schemas/OfferResponse'
+              nullable: true
+
+    EventCreateRequest:
+      type: object
+      required:
+        - titre
+        - categorie
+        - lieu
+        - region
+        - dateDebut
+        - dateFin
+        - prix
+        - placesTotales
+      properties:
+        titre:
+          type: string
+          minLength: 3
+          maxLength: 200
+        description:
+          type: string
+          maxLength: 2000
+        categorie:
+          type: string
+          enum: [SPORTIF, SPECTACLE, CONFERENCE, CONCERT, FESTIVAL, THEATRE, EXPOSITION, AUTRE]
+        lieu:
+          type: string
+          maxLength: 100
+        region:
+          type: string
+          maxLength: 50
+        dateDebut:
+          type: string
+          format: date-time
+        dateFin:
+          type: string
+          format: date-time
+        prix:
+          type: number
+          format: double
+          minimum: 0
+        placesTotales:
+          type: integer
+          minimum: 1
+        images:
+          type: array
+          items:
+            type: string
+            format: binary
+          maxItems: 5
+
+    EventUpdateRequest:
+      type: object
+      properties:
+        titre:
+          type: string
+          minLength: 3
+          maxLength: 200
+        description:
+          type: string
+        prix:
+          type: number
+          format: double
+          minimum: 0
+        placesTotales:
+          type: integer
+          minimum: 1
+
+    OfferCreateRequest:
+      type: object
+      required:
+        - dateDebut
+        - dateExpiration
+      properties:
+        prixPromo:
+          type: number
+          format: double
+          minimum: 0.01
+          description: "Prix promotionnel fixe (ou pourcentageReduction)"
+        pourcentageReduction:
+          type: integer
+          minimum: 1
+          maximum: 80
+          description: "Réduction en % (ou prixPromo)"
+        dateDebut:
+          type: string
+          format: date-time
+        dateExpiration:
+          type: string
+          format: date-time
+        description:
+          type: string
+          maxLength: 500
+
+    OfferResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        eventId:
+          type: integer
+          format: int64
+        prixPromo:
+          type: number
+          format: double
+        pourcentageReduction:
+          type: integer
+        dateDebut:
+          type: string
+          format: date-time
+        dateExpiration:
+          type: string
+          format: date-time
+        joursRestants:
+          type: integer
+          format: int64
+        actif:
+          type: boolean
+        description:
+          type: string
+
+    EventStatisticsResponse:
+      type: object
+      properties:
+        eventId:
+          type: integer
+          format: int64
+        nombreVues:
+          type: integer
+          format: int64
+        totalReservations:
+          type: integer
+          format: int64
+        totalPlacesReservees:
+          type: integer
+        totalRevenue:
+          type: number
+          format: double
+        tauxOccupation:
+          type: number
+          format: double
+          description: "Pourcentage (0-100)"
+        tauxConversion:
+          type: number
+          format: double
+          description: "Pourcentage (vues → réservations)"
+        revenueMoyen:
+          type: number
+          format: double
+        placesDisponibles:
+          type: integer
+        period:
+          type: string
+        calculatedAt:
+          type: string
+          format: date-time
+
+    ErrorResponse:
+      type: object
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+        status:
+          type: integer
+        error:
+          type: string
+        message:
+          type: string
+        path:
+          type: string
+
+  responses:
+    BadRequest:
+      description: Requête invalide
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    
+    Unauthorized:
+      description: Non authentifié
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    
+    Forbidden:
+      description: Accès interdit
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    
+    NotFound:
+      description: Ressource non trouvée
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    
+    InternalServerError:
+      description: Erreur serveur
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+security:
+  - BearerAuth: []

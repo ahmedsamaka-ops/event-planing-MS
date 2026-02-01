@@ -1,0 +1,51 @@
+{
+  "namespace": "com.gestion.events.common.events",
+  "type": "record",
+  "name": "EventCreatedEvent",
+  "doc": "Événement émis lors de la création d'un nouvel événement par un manager.",
+  "fields": [
+    {
+      "name": "eventId",
+      "type": "string",
+      "logicalType": "uuid",
+      "doc": "ID unique de l'événement (UUID)"
+    },
+    {
+      "name": "managerId",
+      "type": "string",
+      "logicalType": "uuid",
+      "doc": "ID du manager ayant créé l'événement"
+    },
+    {
+      "name": "titre",
+      "type": "string",
+      "doc": "Titre de l'événement"
+    },
+    {
+      "name": "category",
+      "type": "string",
+      "doc": "Code de la catégorie"
+    },
+    {
+      "name": "dateDebut",
+      "type": "string",
+      "doc": "Date de début ISO-8601"
+    },
+    {
+      "name": "dateFin",
+      "type": "string",
+      "doc": "Date de fin ISO-8601"
+    },
+    {
+      "name": "placesTotales",
+      "type": "int",
+      "doc": "Capacité totale"
+    },
+    {
+      "name": "timestamp",
+      "type": "long",
+      "logicalType": "timestamp-millis",
+      "doc": "Date de création de l'événement"
+    }
+  ]
+}

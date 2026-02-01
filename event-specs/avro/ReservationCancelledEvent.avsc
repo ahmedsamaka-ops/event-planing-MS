@@ -1,0 +1,33 @@
+{
+  "namespace": "com.gestion.events.common.events",
+  "type": "record",
+  "name": "ReservationCancelledEvent",
+  "doc": "Émis lors de l'annulation d'une réservation.",
+  "fields": [
+    {
+      "name": "reservationId",
+      "type": "string",
+      "logicalType": "uuid"
+    },
+    {
+      "name": "eventId",
+      "type": "string",
+      "logicalType": "uuid"
+    },
+    {
+      "name": "reason",
+      "type": ["null", "string"],
+      "default": null
+    },
+    {
+      "name": "placesLiberees",
+      "type": "int",
+      "doc": "Nombre de places remises en vente"
+    },
+    {
+      "name": "timestamp",
+      "type": "long",
+      "logicalType": "timestamp-millis"
+    }
+  ]
+}

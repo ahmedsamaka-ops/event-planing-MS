@@ -1,0 +1,1031 @@
+openapi: 3.0.3
+info:
+  title: Client Service API
+  description: |
+    API de gestion des utilisateurs (clients, managers, administrateurs).
+    
+    **Fonctionnalités:**
+    - Inscription et authentification
+    - Gestion du profil utilisateur
+    - Consultation de l'historique des réservations
+    - Gestion des notifications
+    
+    **Authentification:** JWT Bearer Token (sauf /register et /login)
+  version: 1.0.0
+  contact:
+    name: Équipe Gestion Événementielle
+    email: support@gestion-events.ma
+  license:
+    name: Apache 2.0
+    url: https://www.apache.org/licenses/LICENSE-2.0.html
+
+servers:
+  - url: http://localhost:8081
+    description: Serveur de développement local
+  - url: http://localhost:8080/api/clients
+    description: Via API Gateway (développement)
+  - url: https://api.gestion-events.ma/clients
+    description: Production
+
+tags:
+  - name: Clients - Admin
+    description: Gestion des utilisateurs (ADMIN)
+  - name: Authentication
+    description: Endpoints d'authentification (publics)
+  - name: User Profile
+    description: Gestion du profil utilisateur
+  - name: Reservations
+    description: Consultation historique réservations
+  - name: Notifications
+    description: Gestion des notifications utilisateur
+
+paths:
+  # ============================================
+  # CRUD CLIENTS (ADMIN)
+  # ============================================
+  /:
+    get:
+      tags:
+        - Clients - Admin
+      summary: Lister les utilisateurs
+      description: |
+        Récupérer la liste des utilisateurs (ADMIN uniquement).
+      operationId: getAllClients
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: page
+          in: query
+          description: Numéro de page (0-indexed)
+          schema:
+            type: integer
+            default: 0
+        - name: size
+          in: query
+          description: Taille de la page
+          schema:
+            type: integer
+            default: 10
+      responses:
+        '200':
+          description: Liste des utilisateurs
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserPageResponse'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /{id}:
+    get:
+      tags:
+        - Clients - Admin
+      summary: Obtenir un utilisateur par ID
+      operationId: getClientById
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Détails utilisateur
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    put:
+      tags:
+        - Clients - Admin
+      summary: Modifier un utilisateur (Admin)
+      operationId: updateClientAdmin
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserProfileUpdateRequest'
+      responses:
+        '200':
+          description: Utilisateur modifié
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    delete:
+      tags:
+        - Clients - Admin
+      summary: Supprimer un utilisateur
+      operationId: deleteClient
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '204':
+          description: Utilisateur supprimé
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /register:
+    post:
+      tags:
+        - Authentication
+      summary: Inscription d'un nouveau utilisateur
+      description: |
+        Créer un nouveau compte utilisateur (rôle CLIENT par défaut).
+        
+        **Règles:**
+        - Email unique dans le système
+        - Mot de passe min 8 caractères (1 majuscule, 1 chiffre, 1 caractère spécial)
+        - Tous les champs obligatoires sauf adresse
+      operationId: registerUser
+      security: []  # Endpoint public
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserRegistrationRequest'
+            examples:
+              validRegistration:
+                summary: Inscription valide
+                value:
+                  email: "ahmed.benali@example.com"
+                  password: "SecurePass123!"
+                  confirmPassword: "SecurePass123!"
+                  nom: "Benali"
+                  prenom: "Ahmed"
+                  telephone: "+212612345678"
+                  adresse: "123 Boulevard Mohammed V, Casablanca"
+      responses:
+        '201':
+          description: Utilisateur créé avec succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+              examples:
+                success:
+                  value:
+                    id: 1
+                    email: "ahmed.benali@example.com"
+                    nom: "Benali"
+                    prenom: "Ahmed"
+                    role: "CLIENT"
+                    actif: true
+                    dateCreation: "2026-01-29T10:30:00Z"
+        '400':
+          description: Données invalides
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                invalidEmail:
+                  value:
+                    timestamp: "2026-01-29T10:30:00Z"
+                    status: 400
+                    error: "Bad Request"
+                    message: "Email invalide"
+                    path: "/register"
+                passwordMismatch:
+                  value:
+                    timestamp: "2026-01-29T10:30:00Z"
+                    status: 400
+                    error: "Bad Request"
+                    message: "Les mots de passe ne correspondent pas"
+                    path: "/register"
+        '409':
+          description: Email déjà utilisé
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                emailExists:
+                  value:
+                    timestamp: "2026-01-29T10:30:00Z"
+                    status: 409
+                    error: "Conflict"
+                    message: "Cet email est déjà utilisé"
+                    path: "/register"
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /login:
+    post:
+      tags:
+        - Authentication
+      summary: Connexion utilisateur
+      description: |
+        Authentifier un utilisateur et obtenir un token JWT.
+        
+        **Token JWT:**
+        - Validité: 24 heures (ou 30 jours si "rememberMe")
+        - Payload: userId, email, role
+        - Algorithme: HS512
+      operationId: loginUser
+      security: []  # Endpoint public
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+            examples:
+              standard:
+                summary: Connexion standard
+                value:
+                  email: "ahmed.benali@example.com"
+                  password: "SecurePass123!"
+                  rememberMe: false
+              rememberMe:
+                summary: Connexion avec "Se souvenir"
+                value:
+                  email: "manager@example.com"
+                  password: "ManagerPass456!"
+                  rememberMe: true
+      responses:
+        '200':
+          description: Authentification réussie
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+              examples:
+                success:
+                  value:
+                    token: "eyJhbGciOiJIUzUxMiJ9.eyJzdWIiOiIxIiwiZW1haWwiOiJhaG1lZC5iZW5hbGlAZXhhbXBsZS5jb20iLCJyb2xlIjoiQ0xJRU5UIiwiaWF0IjoxNzM4MTU0MjAwLCJleHAiOjE3MzgyNDA2MDB9.signature"
+                    refreshToken: "refresh_token_here"
+                    user:
+                      id: 1
+                      email: "ahmed.benali@example.com"
+                      nom: "Benali"
+                      prenom: "Ahmed"
+                      role: "CLIENT"
+                      actif: true
+                    expiresIn: 86400
+        '401':
+          description: Identifiants invalides
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                invalidCredentials:
+                  value:
+                    timestamp: "2026-01-29T10:30:00Z"
+                    status: 401
+                    error: "Unauthorized"
+                    message: "Identifiants invalides"
+                    path: "/login"
+        '403':
+          description: Compte désactivé
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                accountDisabled:
+                  value:
+                    timestamp: "2026-01-29T10:30:00Z"
+                    status: 403
+                    error: "Forbidden"
+                    message: "Compte désactivé. Contactez l'administrateur"
+                    path: "/login"
+        '429':
+          description: Trop de tentatives (rate limiting)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                tooManyAttempts:
+                  value:
+                    timestamp: "2026-01-29T10:30:00Z"
+                    status: 429
+                    error: "Too Many Requests"
+                    message: "Trop de tentatives. Réessayez dans 15 minutes"
+                    path: "/login"
+
+  /profile:
+    get:
+      tags:
+        - User Profile
+      summary: Obtenir le profil de l'utilisateur connecté
+      description: Récupère les informations du profil de l'utilisateur authentifié
+      operationId: getProfile
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Profil récupéré avec succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfileResponse'
+              examples:
+                client:
+                  value:
+                    id: 1
+                    email: "ahmed.benali@example.com"
+                    nom: "Benali"
+                    prenom: "Ahmed"
+                    telephone: "+212612345678"
+                    adresse: "123 Boulevard Mohammed V, Casablanca"
+                    role: "CLIENT"
+                    actif: true
+                    lastLogin: "2026-01-29T10:30:00Z"
+                    dateCreation: "2026-01-15T14:20:00Z"
+                    preferences:
+                      notificationsEmail: true
+                      notificationsSMS: false
+                      categoriesPreferes: ["SPORTIF", "CONCERT"]
+                      regionsPreferes: ["Casablanca", "Rabat"]
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    
+    put:
+      tags:
+        - User Profile
+      summary: Mettre à jour le profil utilisateur
+      description: |
+        Modifier les informations du profil (nom, prénom, téléphone, adresse).
+        
+        **Non modifiable:** email, rôle, dateCreation
+      operationId: updateProfile
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserProfileUpdateRequest'
+            examples:
+              update:
+                value:
+                  nom: "Benali"
+                  prenom: "Ahmed"
+                  telephone: "+212612345678"
+                  adresse: "456 Avenue Hassan II, Casablanca"
+      responses:
+        '200':
+          description: Profil mis à jour avec succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfileResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /profile/password:
+    put:
+      tags:
+        - User Profile
+      summary: Changer le mot de passe
+      description: |
+        Modifier le mot de passe de l'utilisateur.
+        
+        **Exigences:**
+        - Ancien mot de passe correct requis
+        - Nouveau mot de passe min 8 caractères
+      operationId: changePassword
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordChangeRequest'
+            examples:
+              change:
+                value:
+                  oldPassword: "SecurePass123!"
+                  newPassword: "NewSecurePass456!"
+                  confirmNewPassword: "NewSecurePass456!"
+      responses:
+        '200':
+          description: Mot de passe modifié avec succès
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Mot de passe modifié avec succès"
+        '400':
+          description: Données invalides
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                wrongOldPassword:
+                  value:
+                    timestamp: "2026-01-29T10:30:00Z"
+                    status: 400
+                    error: "Bad Request"
+                    message: "Ancien mot de passe incorrect"
+                    path: "/profile/password"
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /{id}/reservations:
+    get:
+      tags:
+        - Reservations
+      summary: Obtenir l'historique des réservations
+      description: |
+        Récupère toutes les réservations d'un utilisateur.
+        
+        **Permissions:**
+        - L'utilisateur ne peut voir que ses propres réservations
+        - Un ADMIN peut voir toutes les réservations
+      operationId: getUserReservations
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: ID de l'utilisateur
+          schema:
+            type: integer
+            format: int64
+            example: 1
+        - name: status
+          in: query
+          description: Filtrer par statut
+          schema:
+            type: string
+            enum: [PENDING, CONFIRMED, CANCELLED, EXPIRED]
+            example: CONFIRMED
+        - name: page
+          in: query
+          description: Numéro de page (0-indexed)
+          schema:
+            type: integer
+            default: 0
+            example: 0
+        - name: size
+          in: query
+          description: Nombre d'éléments par page
+          schema:
+            type: integer
+            default: 10
+            minimum: 1
+            maximum: 100
+            example: 10
+        - name: sort
+          in: query
+          description: Tri (champ,direction)
+          schema:
+            type: string
+            default: "dateReservation,desc"
+            example: "dateReservation,desc"
+      responses:
+        '200':
+          description: Liste des réservations
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReservationPageResponse'
+              examples:
+                withReservations:
+                  value:
+                    content:
+                      - id: 101
+                        eventId: 42
+                        eventTitle: "Match Raja vs WAC"
+                        nombrePlaces: 2
+                        prixTotal: 300.00
+                        statut: "CONFIRMED"
+                        dateReservation: "2026-01-25T15:30:00Z"
+                        canBeCancelled: true
+                      - id: 95
+                        eventId: 38
+                        eventTitle: "Concert Saad Lamjarred"
+                        nombrePlaces: 1
+                        prixTotal: 500.00
+                        statut: "CONFIRMED"
+                        dateReservation: "2026-01-20T10:15:00Z"
+                        canBeCancelled: false
+                    page: 0
+                    size: 10
+                    totalElements: 15
+                    totalPages: 2
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Accès interdit (pas vos réservations)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /notifications:
+    get:
+      tags:
+        - Notifications
+      summary: Obtenir les notifications de l'utilisateur
+      description: Récupère toutes les notifications in-app
+      operationId: getUserNotifications
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: unreadOnly
+          in: query
+          description: Afficher uniquement les non lues
+          schema:
+            type: boolean
+            default: false
+      responses:
+        '200':
+          description: Liste des notifications
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/NotificationResponse'
+              examples:
+                notifications:
+                  value:
+                    - id: 1
+                      type: "NEW_OFFER"
+                      titre: "Nouvelle offre -40%!"
+                      message: "Profitez de 40% de réduction sur Match Raja vs WAC"
+                      eventId: 42
+                      lu: false
+                      dateCreation: "2026-01-29T08:00:00Z"
+                    - id: 2
+                      type: "RESERVATION_CONFIRMED"
+                      titre: "Réservation confirmée"
+                      message: "Votre réservation #101 est confirmée"
+                      eventId: 42
+                      lu: true
+                      dateCreation: "2026-01-25T15:30:00Z"
+                      dateLecture: "2026-01-25T16:00:00Z"
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /notifications/{id}/read:
+    put:
+      tags:
+        - Notifications
+      summary: Marquer une notification comme lue
+      operationId: markNotificationAsRead
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Notification marquée comme lue
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Notification marquée comme lue"
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        Token JWT obtenu via l'endpoint /login.
+        
+        **Format:** `Authorization: Bearer <token>`
+
+  schemas:
+    UserRegistrationRequest:
+      type: object
+      required:
+        - email
+        - password
+        - confirmPassword
+        - nom
+        - prenom
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 100
+          example: "ahmed.benali@example.com"
+        password:
+          type: string
+          format: password
+          minLength: 8
+          maxLength: 100
+          example: "SecurePass123!"
+          description: "Min 8 caractères, 1 majuscule, 1 chiffre, 1 caractère spécial"
+        confirmPassword:
+          type: string
+          format: password
+          example: "SecurePass123!"
+        nom:
+          type: string
+          minLength: 2
+          maxLength: 50
+          example: "Benali"
+        prenom:
+          type: string
+          minLength: 2
+          maxLength: 50
+          example: "Ahmed"
+        telephone:
+          type: string
+          pattern: '^(\+212|0)[5-7][0-9]{8}$'
+          example: "+212612345678"
+          description: "Format marocain"
+        adresse:
+          type: string
+          maxLength: 200
+          example: "123 Boulevard Mohammed V, Casablanca"
+
+    LoginRequest:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+          example: "ahmed.benali@example.com"
+        password:
+          type: string
+          format: password
+          example: "SecurePass123!"
+        rememberMe:
+          type: boolean
+          default: false
+          description: "Token valide 30 jours au lieu de 24h"
+
+    LoginResponse:
+      type: object
+      properties:
+        token:
+          type: string
+          description: "JWT token"
+          example: "eyJhbGciOiJIUzUxMiJ9..."
+        refreshToken:
+          type: string
+          description: "Refresh token pour renouvellement"
+        user:
+          $ref: '#/components/schemas/UserResponse'
+        expiresIn:
+          type: integer
+          format: int64
+          description: "Durée de validité en secondes"
+          example: 86400
+
+    UserPageResponse:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserResponse'
+        page:
+          type: integer
+        size:
+          type: integer
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+
+    UserResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 1
+        email:
+          type: string
+          format: email
+          example: "ahmed.benali@example.com"
+        nom:
+          type: string
+          example: "Benali"
+        prenom:
+          type: string
+          example: "Ahmed"
+        role:
+          type: string
+          enum: [CLIENT, MANAGER, ADMIN]
+          example: "CLIENT"
+        actif:
+          type: boolean
+          example: true
+        dateCreation:
+          type: string
+          format: date-time
+          example: "2026-01-15T14:20:00Z"
+
+    UserProfileResponse:
+      allOf:
+        - $ref: '#/components/schemas/UserResponse'
+        - type: object
+          properties:
+            telephone:
+              type: string
+              example: "+212612345678"
+            adresse:
+              type: string
+              example: "123 Boulevard Mohammed V, Casablanca"
+            lastLogin:
+              type: string
+              format: date-time
+              example: "2026-01-29T10:30:00Z"
+            preferences:
+              $ref: '#/components/schemas/UserPreferences'
+
+    UserPreferences:
+      type: object
+      properties:
+        notificationsEmail:
+          type: boolean
+          default: true
+        notificationsSMS:
+          type: boolean
+          default: false
+        categoriesPreferes:
+          type: array
+          items:
+            type: string
+            enum: [SPORTIF, SPECTACLE, CONFERENCE, CONCERT, FESTIVAL, THEATRE, EXPOSITION, AUTRE]
+          example: ["SPORTIF", "CONCERT"]
+        regionsPreferes:
+          type: array
+          items:
+            type: string
+          example: ["Casablanca", "Rabat"]
+
+    UserProfileUpdateRequest:
+      type: object
+      properties:
+        nom:
+          type: string
+          minLength: 2
+          maxLength: 50
+        prenom:
+          type: string
+          minLength: 2
+          maxLength: 50
+        telephone:
+          type: string
+          pattern: '^(\+212|0)[5-7][0-9]{8}$'
+        adresse:
+          type: string
+          maxLength: 200
+
+    PasswordChangeRequest:
+      type: object
+      required:
+        - oldPassword
+        - newPassword
+        - confirmNewPassword
+      properties:
+        oldPassword:
+          type: string
+          format: password
+        newPassword:
+          type: string
+          format: password
+          minLength: 8
+        confirmNewPassword:
+          type: string
+          format: password
+
+    ReservationPageResponse:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReservationSummary'
+        page:
+          type: integer
+          example: 0
+        size:
+          type: integer
+          example: 10
+        totalElements:
+          type: integer
+          format: int64
+          example: 15
+        totalPages:
+          type: integer
+          example: 2
+
+    ReservationSummary:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 101
+        eventId:
+          type: integer
+          format: int64
+          example: 42
+        eventTitle:
+          type: string
+          example: "Match Raja vs WAC"
+        nombrePlaces:
+          type: integer
+          example: 2
+        prixTotal:
+          type: number
+          format: double
+          example: 300.00
+        statut:
+          type: string
+          enum: [PENDING, CONFIRMED, CANCELLED, EXPIRED]
+          example: "CONFIRMED"
+        dateReservation:
+          type: string
+          format: date-time
+          example: "2026-01-25T15:30:00Z"
+        canBeCancelled:
+          type: boolean
+          example: true
+
+    NotificationResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        type:
+          type: string
+          enum: [NEW_OFFER, RESERVATION_CONFIRMED, RESERVATION_CANCELLED, RESERVATION_REMINDER, EVENT_UPDATE, EVENT_CANCELLED, SYSTEM_NOTIFICATION]
+        titre:
+          type: string
+        message:
+          type: string
+        eventId:
+          type: integer
+          format: int64
+          nullable: true
+        lu:
+          type: boolean
+        dateCreation:
+          type: string
+          format: date-time
+        dateLecture:
+          type: string
+          format: date-time
+          nullable: true
+
+    ErrorResponse:
+      type: object
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+          example: "2026-01-29T10:30:00Z"
+        status:
+          type: integer
+          example: 400
+        error:
+          type: string
+          example: "Bad Request"
+        message:
+          type: string
+          example: "Email invalide"
+        path:
+          type: string
+          example: "/register"
+        errors:
+          type: array
+          items:
+            type: object
+            properties:
+              field:
+                type: string
+              message:
+                type: string
+          description: "Détails des erreurs de validation"
+
+  responses:
+    BadRequest:
+      description: Requête invalide
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            timestamp: "2026-01-29T10:30:00Z"
+            status: 400
+            error: "Bad Request"
+            message: "Données invalides"
+            path: "/profile"
+
+    Unauthorized:
+      description: Non authentifié (token manquant ou invalide)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            timestamp: "2026-01-29T10:30:00Z"
+            status: 401
+            error: "Unauthorized"
+            message: "Token JWT invalide ou expiré"
+            path: "/profile"
+
+    Forbidden:
+      description: Accès interdit (permissions insuffisantes)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            timestamp: "2026-01-29T10:30:00Z"
+            status: 403
+            error: "Forbidden"
+            message: "Accès refusé"
+            path: "/admin/users"
+
+    NotFound:
+      description: Ressource non trouvée
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            timestamp: "2026-01-29T10:30:00Z"
+            status: 404
+            error: "Not Found"
+            message: "Utilisateur non trouvé"
+            path: "/users/999"
+
+    InternalServerError:
+      description: Erreur serveur interne
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            timestamp: "2026-01-29T10:30:00Z"
+            status: 500
+            error: "Internal Server Error"
+            message: "Une erreur inattendue s'est produite"
+            path: "/register"
+
+security:
+  - BearerAuth: []

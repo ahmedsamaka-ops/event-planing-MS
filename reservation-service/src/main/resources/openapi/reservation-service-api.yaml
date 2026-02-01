@@ -1,0 +1,363 @@
+openapi: 3.0.3
+info:
+  title: Reservation Service API
+  description: |
+    API de gestion des réservations, paiements et génération de billets.
+    
+    **Fonctionnalités:**
+    - Réservation de places d'événements
+    - Paiement (Simulation)
+    - Génération de billets PDF
+    - Gestion des statuts de réservation
+    
+    **Workflow:**
+    1. Création réservation (PENDING)
+    2. Confirmation paiement (CONFIRMED)
+    3. Génération Billet
+    4. Annulation possible (selon règles)
+  version: 1.0.0
+  contact:
+    name: Support Billetterie
+    email: tickets@gestion-events.ma
+
+servers:
+  - url: http://localhost:8083
+    description: Serveur de développement local
+  - url: http://localhost:8080/api/reservations
+    description: Via API Gateway
+
+tags:
+  - name: Reservations
+    description: Gestion des réservations clients
+  - name: Tickets
+    description: Génération et accès aux billets
+  - name: Payment
+    description: Gestion des paiements
+
+paths:
+  # ============================================
+  # CRUD RESERVATIONS
+  # ============================================
+  /:
+    post:
+      tags:
+        - Reservations
+      summary: Créer une demande de réservation
+      description: |
+        Initier une réservation pour un événement.
+        
+        **Processus:**
+        - Vérifie la disponibilité (Appel Event Service)
+        - Crée la réservation en statut PENDING
+        - Retourne les infos pour le paiement
+      operationId: createReservation
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReservationRequest'
+      responses:
+        '201':
+          description: Réservation initiée
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReservationResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          description: Plus de places disponibles
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+    get:
+      tags:
+        - Reservations
+      summary: Mes réservations
+      description: Liste l'historique des réservations de l'utilisateur connecté.
+      operationId: getMyReservations
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 0
+        - name: size
+          in: query
+          schema:
+            type: integer
+            default: 10
+      responses:
+        '200':
+          description: Liste des réservations
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReservationPageResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /{id}:
+    get:
+      tags:
+        - Reservations
+      summary: Détails d'une réservation
+      description: Récupère les détails d'une réservation spécifique.
+      operationId: getReservationById
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Détails de la réservation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReservationResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /{id}/cancel:
+    put:
+      tags:
+        - Reservations
+      summary: Annuler une réservation
+      description: |
+        Annule une réservation (si les conditions le permettent).
+        
+        **Règles:**
+        - Possible seulement si date événement > 48h
+        - Remboursement partiel ou total selon politique
+      operationId: cancelReservation
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Réservation annulée
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReservationResponse'
+        '400':
+          description: Annulation impossible (trop tard ou déjà annulée)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  # ============================================
+  # BILLETS
+  # ============================================
+  /{id}/ticket:
+    get:
+      tags:
+        - Tickets
+      summary: Télécharger le billet PDF
+      description: |
+        Génère et télécharge le billet au format PDF.
+        
+        **Requis:** Statut CONFIRMED
+      operationId: downloadTicket
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Billet PDF
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        '400':
+          description: Réservation non confirmée
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  # ============================================
+  # ENDPOINTS INTERNES / MANAGER
+  # ============================================
+  /events/{eventId}/count:
+    get:
+      tags:
+        - Reservations
+      summary: Compter réservations (Interne/Manager)
+      description: Nombre de places réservées pour un événement.
+      operationId: getReservationCount
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Nombre de places
+          content:
+            application/json:
+              schema:
+                type: integer
+                example: 45
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    ReservationRequest:
+      type: object
+      required:
+        - eventId
+        - nombrePlaces
+      properties:
+        eventId:
+          type: integer
+          format: int64
+          description: ID de l'événement à réserver
+        nombrePlaces:
+          type: integer
+          minimum: 1
+          maximum: 10
+          default: 1
+        moyenPaiement:
+          type: string
+          enum: [CARTE_BANCAIRE, PAYPAL, VIREMENT]
+          default: CARTE_BANCAIRE
+
+    ReservationResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        eventId:
+          type: integer
+          format: int64
+        userId:
+          type: integer
+          format: int64
+        nombrePlaces:
+          type: integer
+        montantTotal:
+          type: number
+          format: double
+        statut:
+          $ref: '#/components/schemas/ReservationStatus'
+        dateReservation:
+          type: string
+          format: date-time
+        ticketUrl:
+          type: string
+          description: URL pour télécharger le billet (si confirmé)
+
+    ReservationPageResponse:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReservationResponse'
+        page:
+          type: integer
+        size:
+          type: integer
+        totalElements:
+          type: integer
+        totalPages:
+          type: integer
+
+    ReservationStatus:
+      type: string
+      enum: [PENDING, CONFIRMED, CANCELLED, REFUNDED]
+
+    ErrorResponse:
+      type: object
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+        status:
+          type: integer
+        error:
+          type: string
+        message:
+          type: string
+        path:
+          type: string
+
+  responses:
+    BadRequest:
+      description: Requête invalide
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    
+    Unauthorized:
+      description: Non authentifié
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    
+    Forbidden:
+      description: Accès interdit
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    
+    NotFound:
+      description: Non trouvé
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    
+    InternalServerError:
+      description: Erreur serveur
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+security:
+  - BearerAuth: []

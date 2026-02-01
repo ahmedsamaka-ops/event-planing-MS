@@ -1,0 +1,41 @@
+{
+  "namespace": "com.gestion.events.common.events",
+  "type": "record",
+  "name": "OfferPublishedEvent",
+  "doc": "Événement émis lors de la publication ou modification d'une offre promotionnelle.",
+  "fields": [
+    {
+      "name": "offerId",
+      "type": "string",
+      "logicalType": "uuid",
+      "doc": "ID unique de l'offre (UUID)"
+    },
+    {
+      "name": "eventId",
+      "type": "string",
+      "logicalType": "uuid",
+      "doc": "ID de l'événement associé"
+    },
+    {
+      "name": "prixPromo",
+      "type": "double",
+      "doc": "Nouveau prix promotionnel"
+    },
+    {
+      "name": "pourcentageReduction",
+      "type": ["null", "int"],
+      "default": null,
+      "doc": "Pourcentage de réduction (si applicable)"
+    },
+    {
+      "name": "dateExpiration",
+      "type": "string",
+      "doc": "Date d'expiration de l'offre ISO-8601"
+    },
+    {
+      "name": "timestamp",
+      "type": "long",
+      "logicalType": "timestamp-millis"
+    }
+  ]
+}

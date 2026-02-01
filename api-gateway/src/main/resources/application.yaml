@@ -1,0 +1,49 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      discovery:
+        locator:
+          enabled: true
+          lower-case-service-id: true
+      globalcors:
+        cors-configurations:
+          '[/**]':
+            allowedOrigins: "*"
+            allowedMethods:
+              - GET
+              - POST
+              - PUT
+              - DELETE
+              - OPTIONS
+            allowedHeaders: "*"
+      routes:
+        - id: client-service
+          uri: lb://client-service
+          predicates:
+            - Path=/api/clients/**, /client-service/v3/api-docs
+          filters:
+            - RewritePath=/client-service/(?<segment>.*), /$\{segment}
+          
+        - id: event-service
+          uri: lb://event-service
+          predicates:
+            - Path=/api/events/**, /event-service/v3/api-docs
+          filters:
+            - RewritePath=/event-service/(?<segment>.*), /$\{segment}
+          
+        - id: reservation-service
+          uri: lb://reservation-service
+          predicates:
+            - Path=/api/reservations/**, /reservation-service/v3/api-docs
+          filters:
+            - RewritePath=/reservation-service/(?<segment>.*), /$\{segment}
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/

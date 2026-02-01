@@ -1,0 +1,34 @@
+{
+  "namespace": "com.gestion.events.common.events",
+  "type": "record",
+  "name": "ReservationConfirmedEvent",
+  "doc": "Émis après validation du paiement (statut CONFIRMED).",
+  "fields": [
+    {
+      "name": "reservationId",
+      "type": "string",
+      "logicalType": "uuid"
+    },
+    {
+      "name": "userId",
+      "type": "string",
+      "logicalType": "uuid"
+    },
+    {
+      "name": "eventId",
+      "type": "string",
+      "logicalType": "uuid"
+    },
+    {
+      "name": "ticketUrl",
+      "type": ["null", "string"],
+      "default": null,
+      "doc": "URL optionnelle du billet PDF"
+    },
+    {
+      "name": "timestamp",
+      "type": "long",
+      "logicalType": "timestamp-millis"
+    }
+  ]
+}

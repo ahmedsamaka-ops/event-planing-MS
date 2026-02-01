@@ -1,0 +1,27 @@
+{
+  "namespace": "com.gestion.events.common.events",
+  "type": "record",
+  "name": "AvailabilityChangedEvent",
+  "doc": "Émis quand la disponibilité d'un événement change significativement (Sold Out, ou nouvelles places).",
+  "fields": [
+    {
+      "name": "eventId",
+      "type": "string",
+      "logicalType": "uuid"
+    },
+    {
+      "name": "placesDisponibles",
+      "type": "int"
+    },
+    {
+      "name": "status",
+      "type": "string",
+      "doc": "AVAILABLE, SOLD_OUT, LIMITED"
+    },
+    {
+      "name": "timestamp",
+      "type": "long",
+      "logicalType": "timestamp-millis"
+    }
+  ]
+}

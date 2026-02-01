@@ -1,0 +1,37 @@
+{
+  "namespace": "com.gestion.events.common.events",
+  "type": "record",
+  "name": "ReservationCreatedEvent",
+  "doc": "Émis lorsqu'une réservation est initiée (statut PENDING).",
+  "fields": [
+    {
+      "name": "reservationId",
+      "type": "string",
+      "logicalType": "uuid"
+    },
+    {
+      "name": "userId",
+      "type": "string",
+      "logicalType": "uuid"
+    },
+    {
+      "name": "eventId",
+      "type": "string",
+      "logicalType": "uuid"
+    },
+    {
+      "name": "nombrePlaces",
+      "type": "int"
+    },
+    {
+      "name": "statut",
+      "type": "string",
+      "doc": "PENDING"
+    },
+    {
+      "name": "timestamp",
+      "type": "long",
+      "logicalType": "timestamp-millis"
+    }
+  ]
+}

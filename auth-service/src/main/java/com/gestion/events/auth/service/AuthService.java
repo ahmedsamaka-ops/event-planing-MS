@@ -4,9 +4,11 @@ import com.gestion.events.auth.dto.*;
 import com.gestion.events.auth.entity.RefreshToken;
 import com.gestion.events.auth.entity.Role;
 import com.gestion.events.auth.entity.User;
+import com.gestion.events.auth.metrics.AuthMetrics;
 import com.gestion.events.auth.repository.RoleRepository;
 import com.gestion.events.auth.repository.UserRepository;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -26,6 +28,7 @@ public class AuthService {
     private final RefreshTokenService refreshTokenService;
     private final CustomUserDetailsService userDetailsService;
     private final AuthenticationManager authenticationManager;
+    private final AuthMetrics authMetrics;
 
     public AuthService(
             UserRepository userRepository,
@@ -34,7 +37,8 @@ public class AuthService {
             JwtService jwtService,
             RefreshTokenService refreshTokenService,
             CustomUserDetailsService userDetailsService,
-            AuthenticationManager authenticationManager
+            AuthenticationManager authenticationManager,
+            AuthMetrics authMetrics
     ) {
         this.userRepository = userRepository;
         this.roleRepository = roleRepository;
@@ -43,6 +47,7 @@ public class AuthService {
         this.refreshTokenService = refreshTokenService;
         this.userDetailsService = userDetailsService;
         this.authenticationManager = authenticationManager;
+        this.authMetrics = authMetrics;
     }
 
     public AuthResponse register(RegisterRequest request) {
@@ -82,6 +87,7 @@ public class AuthService {
 
         // Save user
         User savedUser = userRepository.save(user);
+        authMetrics.incrementRegistrations();
 
         // Generate tokens
         UserDetails userDetails = userDetailsService.loadUserByUsername(savedUser.getUsername());
@@ -100,35 +106,43 @@ public class AuthService {
     }
 
     public AuthResponse login(LoginRequest request) {
-        // Authenticate user
-        authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(
-                        request.getUsername(),
-                        request.getPassword()
-                )
-        );
+        try {
+            // Authenticate user
+            authenticationManager.authenticate(
+                    new UsernamePasswordAuthenticationToken(
+                            request.getUsername(),
+                            request.getPassword()
+                    )
+            );
 
-        // Load user details
-        UserDetails userDetails = userDetailsService.loadUserByUsername(request.getUsername());
-        User user = userRepository.findByUsername(request.getUsername())
-                .orElseThrow(() -> new RuntimeException("User not found"));
+            // Load user details
+            UserDetails userDetails = userDetailsService.loadUserByUsername(request.getUsername());
+            User user = userRepository.findByUsername(request.getUsername())
+                    .orElseThrow(() -> new RuntimeException("User not found"));
 
-        // Generate tokens
-        String accessToken = jwtService.generateToken(userDetails);
-        RefreshToken refreshToken = refreshTokenService.createRefreshToken(user.getId());
+            // Generate tokens
+            String accessToken = jwtService.generateToken(userDetails);
+            RefreshToken refreshToken = refreshTokenService.createRefreshToken(user.getId());
 
-        return AuthResponse.builder()
-                .accessToken(accessToken)
-                .refreshToken(refreshToken.getToken())
-                .tokenType("Bearer")
-                .expiresIn(jwtService.getJwtExpiration())
-                .username(user.getUsername())
-                .email(user.getEmail())
-                .roles(user.getRoles().stream().map(Role::getName).collect(Collectors.toSet()))
-                .build();
+            authMetrics.incrementLoginSuccess();
+
+            return AuthResponse.builder()
+                    .accessToken(accessToken)
+                    .refreshToken(refreshToken.getToken())
+                    .tokenType("Bearer")
+                    .expiresIn(jwtService.getJwtExpiration())
+                    .username(user.getUsername())
+                    .email(user.getEmail())
+                    .roles(user.getRoles().stream().map(Role::getName).collect(Collectors.toSet()))
+                    .build();
+        } catch (BadCredentialsException e) {
+            authMetrics.incrementLoginFailure();
+            throw e;
+        }
     }
 
     public AuthResponse refreshToken(RefreshTokenRequest request) {
+        authMetrics.incrementTokenRefresh();
         return refreshTokenService.findByToken(request.getRefreshToken())
                 .map(refreshTokenService::verifyExpiration)
                 .map(RefreshToken::getUser)

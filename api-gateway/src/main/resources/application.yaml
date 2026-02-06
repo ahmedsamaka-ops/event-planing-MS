@@ -28,6 +28,10 @@ spring:
             - Path=/api/clients/**, /client-service/v3/api-docs
           filters:
             - RewritePath=/client-service/(?<segment>.*), /$\{segment}
+            - name: CircuitBreaker
+              args:
+                name: clientService
+                fallbackUri: forward:/fallback/client-service
           
         - id: event-service
           uri: lb://event-service
@@ -35,6 +39,10 @@ spring:
             - Path=/api/events/**, /event-service/v3/api-docs
           filters:
             - RewritePath=/event-service/(?<segment>.*), /$\{segment}
+            - name: CircuitBreaker
+              args:
+                name: eventService
+                fallbackUri: forward:/fallback/event-service
           
         - id: reservation-service
           uri: lb://reservation-service
@@ -42,8 +50,102 @@ spring:
             - Path=/api/reservations/**, /reservation-service/v3/api-docs
           filters:
             - RewritePath=/reservation-service/(?<segment>.*), /$\{segment}
+            - name: CircuitBreaker
+              args:
+                name: reservationService
+                fallbackUri: forward:/fallback/reservation-service
 
 eureka:
   client:
     service-url:
       defaultZone: http://localhost:8761/eureka/
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus,circuitbreakers,ratelimiters
+  endpoint:
+    health:
+      show-details: when-authorized
+  info:
+    env:
+      enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+  health:
+    circuitbreakers:
+      enabled: true
+
+# ============================================
+# RESILIENCE4J CONFIGURATION FOR GATEWAY
+# ============================================
+resilience4j:
+  circuitbreaker:
+    configs:
+      default:
+        register-health-indicator: true
+        sliding-window-size: 10
+        minimum-number-of-calls: 5
+        permitted-number-of-calls-in-half-open-state: 3
+        automatic-transition-from-open-to-half-open-enabled: true
+        wait-duration-in-open-state: 10s
+        failure-rate-threshold: 50
+        event-consumer-buffer-size: 10
+    instances:
+      clientService:
+        base-config: default
+      eventService:
+        base-config: default
+        sliding-window-size: 20
+        minimum-number-of-calls: 10
+      reservationService:
+        base-config: default
+        sliding-window-size: 20
+        minimum-number-of-calls: 10
+  
+  timelimiter:
+    configs:
+      default:
+        timeout-duration: 5s
+    instances:
+      clientService:
+        base-config: default
+      eventService:
+        base-config: default
+      reservationService:
+        base-config: default
+
+info:
+  app:
+    name: API Gateway
+    description: Service de routage et gateway pour l'ensemble des microservices
+    version: 1.0.0
+    port: ${server.port}
+
+# ============================================
+# LOGGING CONFIGURATION
+# ============================================
+logging:
+  level:
+    root: INFO
+    com.eventsystem: DEBUG
+    org.springframework.cloud.gateway: DEBUG
+    org.springframework.web: DEBUG
+    reactor.netty: INFO
+    io.github.resilience4j: DEBUG
+    io.micrometer.tracing: DEBUG
+  loki:
+    url: http://localhost:3100
+
+# ============================================
+# DISTRIBUTED TRACING CONFIGURATION
+# ============================================
+management:
+  tracing:
+    sampling:
+      probability: 1.0
+  zipkin:
+    tracing:
+      endpoint: http://localhost:9411/api/v2/spans

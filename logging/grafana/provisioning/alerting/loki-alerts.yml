@@ -1,0 +1,169 @@
+apiVersion: 1
+
+groups:
+  - name: microservices_logging_alerts
+    interval: 1m
+    rules:
+      # Alert when error rate is high
+      - alert: HighErrorRate
+        expr: |
+          (
+            sum by (service) (rate({level="ERROR"}[5m]))
+            /
+            sum by (service) (rate({service=~".*"}[5m]))
+          ) > 0.05
+        for: 5m
+        labels:
+          severity: warning
+          category: logging
+        annotations:
+          summary: "High error rate detected in {{ $labels.service }}"
+          description: "Error rate is {{ $value | humanizePercentage }} in service {{ $labels.service }} (threshold: 5%)"
+
+      # Alert when there are critical errors
+      - alert: CriticalErrors
+        expr: |
+          count_over_time({level="ERROR"} |~ "(?i)(critical|fatal|severe)" [5m]) > 0
+        for: 1m
+        labels:
+          severity: critical
+          category: logging
+        annotations:
+          summary: "Critical errors detected in {{ $labels.service }}"
+          description: "{{ $value }} critical errors found in the last 5 minutes"
+
+      # Alert when database connection fails
+      - alert: DatabaseConnectionError
+        expr: |
+          count_over_time({level="ERROR"} |~ "(?i)(connection.*database|database.*connection|unable to acquire)" [5m]) > 3
+        for: 2m
+        labels:
+          severity: critical
+          category: database
+        annotations:
+          summary: "Database connection errors in {{ $labels.service }}"
+          description: "{{ $value }} database connection errors detected in the last 5 minutes"
+
+      # Alert when authentication failures occur
+      - alert: AuthenticationFailures
+        expr: |
+          count_over_time({service="auth-service", level="ERROR"} |~ "(?i)(authentication|unauthorized|forbidden)" [5m]) > 10
+        for: 5m
+        labels:
+          severity: warning
+          category: security
+        annotations:
+          summary: "High authentication failure rate"
+          description: "{{ $value }} authentication failures detected in the last 5 minutes"
+
+      # Alert when circuit breaker opens
+      - alert: CircuitBreakerOpen
+        expr: |
+          count_over_time({level="WARN"} |~ "(?i)circuit.*breaker.*open" [1m]) > 0
+        for: 1m
+        labels:
+          severity: warning
+          category: resilience
+        annotations:
+          summary: "Circuit breaker opened in {{ $labels.service }}"
+          description: "Circuit breaker has opened, service degradation possible"
+
+      # Alert when service is down (no logs)
+      - alert: ServiceNoLogs
+        expr: |
+          sum by (service) (rate({service=~".*"}[5m])) == 0
+        for: 3m
+        labels:
+          severity: critical
+          category: availability
+        annotations:
+          summary: "No logs from {{ $labels.service }}"
+          description: "Service {{ $labels.service }} has not produced any logs for 3 minutes - possible service outage"
+
+      # Alert on high volume of exceptions
+      - alert: HighExceptionRate
+        expr: |
+          count_over_time({level="ERROR"} |~ "(?i)exception" [5m]) > 50
+        for: 5m
+        labels:
+          severity: warning
+          category: logging
+        annotations:
+          summary: "High exception rate in {{ $labels.service }}"
+          description: "{{ $value }} exceptions logged in the last 5 minutes"
+
+      # Alert on OutOfMemoryError
+      - alert: OutOfMemoryError
+        expr: |
+          count_over_time({level="ERROR"} |~ "(?i)outofmemory" [5m]) > 0
+        for: 1m
+        labels:
+          severity: critical
+          category: resources
+        annotations:
+          summary: "Out of memory error in {{ $labels.service }}"
+          description: "Service {{ $labels.service }} is experiencing out of memory errors"
+
+      # Alert on slow requests
+      - alert: SlowRequests
+        expr: |
+          count_over_time({level="WARN"} |~ "(?i)(slow|timeout|duration.*ms)" |~ "duration=[5-9][0-9]{3,}ms|duration=[1-9][0-9]{4,}ms" [5m]) > 10
+        for: 5m
+        labels:
+          severity: warning
+          category: performance
+        annotations:
+          summary: "Slow requests detected in {{ $labels.service }}"
+          description: "{{ $value }} slow requests (>5s) detected in the last 5 minutes"
+
+      # Alert on Kafka connection issues
+      - alert: KafkaConnectionIssues
+        expr: |
+          count_over_time({level="ERROR"} |~ "(?i)kafka" [5m]) > 5
+        for: 3m
+        labels:
+          severity: warning
+          category: messaging
+        annotations:
+          summary: "Kafka connection issues in {{ $labels.service }}"
+          description: "{{ $value }} Kafka-related errors in the last 5 minutes"
+
+      # Alert on high retry rate
+      - alert: HighRetryRate
+        expr: |
+          count_over_time({level="WARN"} |~ "(?i)retry|retrying" [5m]) > 20
+        for: 5m
+        labels:
+          severity: warning
+          category: resilience
+        annotations:
+          summary: "High retry rate in {{ $labels.service }}"
+          description: "{{ $value }} retries detected in the last 5 minutes - possible service degradation"
+
+      # Alert on security warnings
+      - alert: SecurityWarnings
+        expr: |
+          count_over_time({level="WARN"} |~ "(?i)(security|unauthorized|forbidden|invalid.*token)" [5m]) > 15
+        for: 5m
+        labels:
+          severity: warning
+          category: security
+        annotations:
+          summary: "Security warnings in {{ $labels.service }}"
+          description: "{{ $value }} security-related warnings in the last 5 minutes"
+
+      # Alert on trace ID not found (correlation issues)
+      - alert: MissingTraceIDs
+        expr: |
+          (
+            count_over_time({service=~".*", trace_id=""}[5m])
+            /
+            count_over_time({service=~".*"}[5m])
+          ) > 0.1
+        for: 5m
+        labels:
+          severity: info
+          category: tracing
+        annotations:
+          summary: "High percentage of logs without trace IDs"
+          description: "{{ $value | humanizePercentage }} of logs missing trace IDs in {{ $labels.service }}"

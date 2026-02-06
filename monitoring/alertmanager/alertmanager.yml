@@ -1,0 +1,124 @@
+# Alertmanager configuration
+global:
+  resolve_timeout: 5m
+  # Configurez ici vos paramètres SMTP pour les emails
+  # smtp_smarthost: 'smtp.gmail.com:587'
+  # smtp_from: 'alerts@example.com'
+  # smtp_auth_username: 'your-email@gmail.com'
+  # smtp_auth_password: 'your-app-password'
+
+# Templates pour les notifications
+templates:
+  - '/etc/alertmanager/templates/*.tmpl'
+
+# Route principale
+route:
+  group_by: ['alertname', 'service']
+  group_wait: 10s
+  group_interval: 10s
+  repeat_interval: 12h
+  receiver: 'default'
+  
+  routes:
+    # Alertes critiques - notification immédiate
+    - match:
+        severity: critical
+      receiver: 'critical-alerts'
+      group_wait: 10s
+      repeat_interval: 1h
+      continue: true
+
+    # Alertes warning
+    - match:
+        severity: warning
+      receiver: 'warning-alerts'
+      group_wait: 30s
+      repeat_interval: 3h
+
+    # Alertes database
+    - match:
+        category: database
+      receiver: 'database-alerts'
+      group_wait: 1m
+      repeat_interval: 2h
+
+    # Alertes performance
+    - match:
+        category: performance
+      receiver: 'performance-alerts'
+      group_wait: 5m
+      repeat_interval: 6h
+
+# Récepteurs de notifications
+receivers:
+  # Récepteur par défaut (console)
+  - name: 'default'
+    webhook_configs:
+      - url: 'http://localhost:5001/webhook'
+        send_resolved: true
+
+  # Alertes critiques
+  - name: 'critical-alerts'
+    # Email
+    # email_configs:
+    #   - to: 'critical-alerts@example.com'
+    #     subject: '🚨 CRITICAL: {{ .GroupLabels.alertname }}'
+    #     html: |
+    #       {{ range .Alerts }}
+    #       <h3>{{ .Annotations.summary }}</h3>
+    #       <p>{{ .Annotations.description }}</p>
+    #       <p><b>Service:</b> {{ .Labels.service }}</p>
+    #       <p><b>Severity:</b> {{ .Labels.severity }}</p>
+    #       {{ end }}
+    
+    # Slack
+    # slack_configs:
+    #   - api_url: 'https://hooks.slack.com/services/YOUR/WEBHOOK/URL'
+    #     channel: '#critical-alerts'
+    #     title: '🚨 {{ .GroupLabels.alertname }}'
+    #     text: |
+    #       {{ range .Alerts }}
+    #       *{{ .Annotations.summary }}*
+    #       {{ .Annotations.description }}
+    #       Service: {{ .Labels.service }}
+    #       {{ end }}
+    
+    # Webhook personnalisé
+    webhook_configs:
+      - url: 'http://localhost:5001/webhook/critical'
+        send_resolved: true
+
+  # Alertes warning
+  - name: 'warning-alerts'
+    webhook_configs:
+      - url: 'http://localhost:5001/webhook/warning'
+        send_resolved: true
+
+  # Alertes database
+  - name: 'database-alerts'
+    webhook_configs:
+      - url: 'http://localhost:5001/webhook/database'
+        send_resolved: true
+
+  # Alertes performance
+  - name: 'performance-alerts'
+    webhook_configs:
+      - url: 'http://localhost:5001/webhook/performance'
+        send_resolved: true
+
+# Règles d'inhibition (ne pas envoyer certaines alertes si d'autres sont déjà actives)
+inhibit_rules:
+  # Si un service est down, ne pas envoyer d'alertes de haute latence
+  - source_match:
+      severity: 'critical'
+      alertname: 'ServiceDown'
+    target_match:
+      severity: 'warning'
+    equal: ['service']
+
+  # Si connection pool est pleine, ne pas envoyer d'alertes de slow queries
+  - source_match:
+      alertname: 'DatabaseConnectionPoolExhausted'
+    target_match:
+      alertname: 'SlowDatabaseQueries'
+    equal: ['service']

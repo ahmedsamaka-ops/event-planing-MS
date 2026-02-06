@@ -35,6 +35,7 @@ spring:
         spring.json.trusted.packages: "*"
         spring.json.use.type.headers: true
         spring.json.type.mapping: com.gestion.events.reservation.dto.ReservationConfirmedEvent:com.gestion.events.client.dto.ReservationConfirmedEvent
+        metrics.recording.level: INFO
 
 eureka:
   client:
@@ -80,4 +81,45 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info,metrics
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: when-authorized
+  info:
+    env:
+      enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+
+info:
+  app:
+    name: Client Service
+    description: Service de gestion des clients
+    version: 1.0.0
+    port: ${server.port}
+
+# ============================================
+# LOGGING CONFIGURATION
+# ============================================
+logging:
+  level:
+    root: INFO
+    com.eventsystem: DEBUG
+    org.springframework.web: DEBUG
+    org.springframework.security: INFO
+    org.hibernate.SQL: DEBUG
+    io.micrometer.tracing: DEBUG
+  loki:
+    url: http://localhost:3100
+
+# ============================================
+# DISTRIBUTED TRACING CONFIGURATION
+# ============================================
+management:
+  tracing:
+    sampling:
+      probability: 1.0
+  zipkin:
+    tracing:
+      endpoint: http://localhost:9411/api/v2/spans

@@ -1,0 +1,185 @@
+# Prometheus Alert Rules
+groups:
+  - name: microservices_alerts
+    interval: 30s
+    rules:
+      # Service Down
+      - alert: ServiceDown
+        expr: up == 0
+        for: 1m
+        labels:
+          severity: critical
+          category: availability
+        annotations:
+          summary: "Service {{ $labels.service }} is down"
+          description: "{{ $labels.service }} has been down for more than 1 minute"
+
+      # High Error Rate
+      - alert: HighErrorRate
+        expr: |
+          (
+            rate(http_server_requests_seconds_count{status=~"5.."}[5m])
+            /
+            rate(http_server_requests_seconds_count[5m])
+          ) > 0.05
+        for: 5m
+        labels:
+          severity: warning
+          category: errors
+        annotations:
+          summary: "High error rate on {{ $labels.service }}"
+          description: "Error rate is {{ $value | humanizePercentage }} on {{ $labels.service }} (threshold: 5%)"
+
+      # High Latency
+      - alert: HighLatency
+        expr: |
+          histogram_quantile(0.95, 
+            sum(rate(http_server_requests_seconds_bucket[5m])) by (service, le)
+          ) > 2
+        for: 5m
+        labels:
+          severity: warning
+          category: performance
+        annotations:
+          summary: "High latency on {{ $labels.service }}"
+          description: "P95 latency is {{ $value }}s on {{ $labels.service }} (threshold: 2s)"
+
+      # High CPU Usage
+      - alert: HighCPUUsage
+        expr: |
+          (
+            rate(process_cpu_usage[5m]) * 100
+          ) > 80
+        for: 10m
+        labels:
+          severity: warning
+          category: resources
+        annotations:
+          summary: "High CPU usage on {{ $labels.service }}"
+          description: "CPU usage is {{ $value }}% on {{ $labels.service }} (threshold: 80%)"
+
+      # High Memory Usage
+      - alert: HighMemoryUsage
+        expr: |
+          (
+            jvm_memory_used_bytes{area="heap"}
+            /
+            jvm_memory_max_bytes{area="heap"}
+          ) > 0.85
+        for: 5m
+        labels:
+          severity: warning
+          category: resources
+        annotations:
+          summary: "High memory usage on {{ $labels.service }}"
+          description: "Heap memory usage is {{ $value | humanizePercentage }} on {{ $labels.service }} (threshold: 85%)"
+
+      # Database Connection Pool Exhausted
+      - alert: DatabaseConnectionPoolExhausted
+        expr: |
+          (
+            hikaricp_connections_active
+            /
+            hikaricp_connections_max
+          ) > 0.9
+        for: 2m
+        labels:
+          severity: critical
+          category: database
+        annotations:
+          summary: "Database connection pool near exhaustion on {{ $labels.service }}"
+          description: "{{ $value | humanizePercentage }} of database connections are in use (threshold: 90%)"
+
+      # Circuit Breaker Open
+      - alert: CircuitBreakerOpen
+        expr: |
+          resilience4j_circuitbreaker_state{state="open"} > 0
+        for: 1m
+        labels:
+          severity: warning
+          category: resilience
+        annotations:
+          summary: "Circuit breaker open on {{ $labels.service }}"
+          description: "Circuit breaker {{ $labels.name }} is open on {{ $labels.service }}"
+
+      # High Request Rate
+      - alert: HighRequestRate
+        expr: |
+          rate(http_server_requests_seconds_count[1m]) > 100
+        for: 5m
+        labels:
+          severity: info
+          category: traffic
+        annotations:
+          summary: "High request rate on {{ $labels.service }}"
+          description: "Request rate is {{ $value | humanize }} req/s on {{ $labels.service }}"
+
+      # Kafka Consumer Lag
+      - alert: KafkaConsumerLag
+        expr: |
+          kafka_consumer_fetch_manager_records_lag_max > 1000
+        for: 5m
+        labels:
+          severity: warning
+          category: messaging
+        annotations:
+          summary: "High Kafka consumer lag on {{ $labels.service }}"
+          description: "Consumer lag is {{ $value }} messages on {{ $labels.service }}"
+
+      # High Garbage Collection Time
+      - alert: HighGCTime
+        expr: |
+          rate(jvm_gc_pause_seconds_sum[5m]) > 0.1
+        for: 5m
+        labels:
+          severity: warning
+          category: jvm
+        annotations:
+          summary: "High GC time on {{ $labels.service }}"
+          description: "GC is consuming {{ $value | humanizePercentage }} of time on {{ $labels.service }}"
+
+      # Thread Pool Exhausted
+      - alert: ThreadPoolExhausted
+        expr: |
+          (
+            tomcat_threads_busy_threads
+            /
+            tomcat_threads_config_max_threads
+          ) > 0.9
+        for: 2m
+        labels:
+          severity: critical
+          category: resources
+        annotations:
+          summary: "Thread pool near exhaustion on {{ $labels.service }}"
+          description: "{{ $value | humanizePercentage }} of threads are busy (threshold: 90%)"
+
+      # Low Disk Space
+      - alert: DiskSpaceLow
+        expr: |
+          (
+            node_filesystem_avail_bytes{mountpoint="/"}
+            /
+            node_filesystem_size_bytes{mountpoint="/"}
+          ) < 0.1
+        for: 5m
+        labels:
+          severity: warning
+          category: system
+        annotations:
+          summary: "Low disk space on host"
+          description: "Only {{ $value | humanizePercentage }} of disk space available"
+
+      # Database Query Duration High
+      - alert: SlowDatabaseQueries
+        expr: |
+          histogram_quantile(0.95,
+            sum(rate(spring_data_repository_invocations_seconds_bucket[5m])) by (repository, le)
+          ) > 1
+        for: 5m
+        labels:
+          severity: warning
+          category: database
+        annotations:
+          summary: "Slow database queries on {{ $labels.service }}"
+          description: "P95 query duration is {{ $value }}s for {{ $labels.repository }}"

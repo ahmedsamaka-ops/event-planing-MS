@@ -1,0 +1,117 @@
+apiVersion: 1
+
+# Configuration for alert notifications
+# To use this configuration, uncomment and configure the appropriate sections
+
+contactPoints:
+  # Slack notification
+  # - name: slack-notifications
+  #   type: slack
+  #   uid: slack-alerts
+  #   settings:
+  #     url: https://hooks.slack.com/services/YOUR/WEBHOOK/URL
+  #     recipient: '#alerts'
+  #     username: Grafana Alerts
+  #     icon_emoji: ':warning:'
+  #     title: |
+  #       [{{ .Status | toUpper }}{{ if eq .Status "firing" }}:{{ .Alerts.Firing | len }}{{ end }}] {{ .GroupLabels.alertname }}
+  #     text: |
+  #       {{ range .Alerts }}
+  #       *Alert:* {{ .Annotations.summary }}
+  #       *Description:* {{ .Annotations.description }}
+  #       *Severity:* {{ .Labels.severity }}
+  #       *Service:* {{ .Labels.service }}
+  #       {{ end }}
+
+  # Email notification
+  # - name: email-notifications
+  #   type: email
+  #   uid: email-alerts
+  #   settings:
+  #     addresses: alerts@example.com
+  #     singleEmail: false
+
+  # Discord notification
+  # - name: discord-notifications
+  #   type: discord
+  #   uid: discord-alerts
+  #   settings:
+  #     url: https://discord.com/api/webhooks/YOUR/WEBHOOK/URL
+  #     message: |
+  #       {{ range .Alerts }}
+  #       **{{ .Status | toUpper }}**: {{ .Annotations.summary }}
+  #       Description: {{ .Annotations.description }}
+  #       Service: {{ .Labels.service }}
+  #       Severity: {{ .Labels.severity }}
+  #       {{ end }}
+
+  # Microsoft Teams notification
+  # - name: teams-notifications
+  #   type: teams
+  #   uid: teams-alerts
+  #   settings:
+  #     url: https://outlook.office.com/webhook/YOUR/WEBHOOK/URL
+
+  # Webhook notification (custom)
+  # - name: webhook-notifications
+  #   type: webhook
+  #   uid: webhook-alerts
+  #   settings:
+  #     url: https://your-webhook-endpoint.com/alerts
+  #     httpMethod: POST
+  #     username: ''
+  #     password: ''
+
+  # Default notification (console logs)
+  - name: default-notifications
+    type: email
+    uid: default-alerts
+    disableResolveMessage: false
+    settings:
+      addresses: admin@localhost
+
+policies:
+  # Default routing policy
+  - receiver: default-notifications
+    group_by: ['alertname', 'service']
+    group_wait: 30s
+    group_interval: 5m
+    repeat_interval: 12h
+    
+    # Route critical alerts immediately
+    routes:
+      - receiver: default-notifications
+        matchers:
+          - severity = critical
+        group_wait: 10s
+        group_interval: 1m
+        repeat_interval: 1h
+        continue: true
+      
+      # Route security alerts
+      - receiver: default-notifications
+        matchers:
+          - category = security
+        group_wait: 30s
+        group_interval: 5m
+        repeat_interval: 3h
+        continue: true
+      
+      # Route database alerts
+      - receiver: default-notifications
+        matchers:
+          - category = database
+        group_wait: 1m
+        group_interval: 5m
+        repeat_interval: 2h
+        continue: true
+
+# Silence rules (optional - uncomment to use)
+# silences:
+#   - id: maintenance-window
+#     matchers:
+#       - service =~ ".*"
+#     startsAt: '2024-01-01T00:00:00Z'
+#     endsAt: '2024-01-01T02:00:00Z'
+#     createdBy: admin
+#     comment: 'Scheduled maintenance window'

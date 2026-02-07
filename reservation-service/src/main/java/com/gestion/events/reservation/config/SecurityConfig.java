@@ -30,8 +30,14 @@ public class SecurityConfig {
             )
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/api/test/**").permitAll()
+<<<<<<< HEAD
                 .requestMatchers("/actuator/**").permitAll()
                 .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**", "/v3/api-docs", "/api-docs/**", "/swagger-resources/**", "/webjars/**").permitAll()
+=======
+                .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
+                .requestMatchers("/actuator/**").hasRole("ADMIN")
+                .requestMatchers("/swagger-ui/**", "/api-docs/**").permitAll()
+>>>>>>> cbbd163facfdd27c1cadecca75cd6e4cb771f88b
                 .requestMatchers("/api/reservations/**").hasAnyAuthority("ROLE_CLIENT", "ROLE_EVENT_MANAGER", "ROLE_ADMIN")
                 .anyRequest().authenticated()
             )

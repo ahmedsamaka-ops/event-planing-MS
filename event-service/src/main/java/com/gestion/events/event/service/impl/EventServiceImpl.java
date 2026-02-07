@@ -1,11 +1,12 @@
 package com.gestion.events.event.service.impl;
 
-import com.gestion.events.event.client.ReservationClient;
+import com.gestion.events.event.client.ReservationClientWrapper;
 import com.gestion.events.event.dto.EventCreateDTO;
 import com.gestion.events.event.dto.EventDTO;
 import com.gestion.events.event.dto.EventSearchDTO;
 import com.gestion.events.event.dto.EventStatisticsDTO;
 import com.gestion.events.event.mapper.EventMapper;
+import com.gestion.events.event.metrics.EventMetrics;
 import com.gestion.events.event.model.Event;
 import com.gestion.events.event.model.Offer;
 import com.gestion.events.event.repository.EventRepository;
@@ -31,7 +32,8 @@ public class EventServiceImpl implements EventService {
     private final EventRepository eventRepository;
     private final OfferRepository offerRepository;
     private final EventMapper eventMapper;
-    private final ReservationClient reservationClient;
+    private final ReservationClientWrapper reservationClient;
+    private final EventMetrics eventMetrics;
 
     @Override
     public EventDTO createEvent(EventCreateDTO eventCreateDTO) {
@@ -39,6 +41,7 @@ public class EventServiceImpl implements EventService {
         // Ensure placesDisponibles is set to placesTotales on creation
         event.setPlacesDisponibles(event.getPlacesTotales());
         Event savedEvent = eventRepository.save(event);
+        eventMetrics.incrementEventsCreated();
         return eventMapper.toDto(savedEvent);
     }
 
@@ -76,6 +79,7 @@ public class EventServiceImpl implements EventService {
         
         event.setViewCount(event.getViewCount() == null ? 1 : event.getViewCount() + 1);
         eventRepository.save(event);
+        eventMetrics.incrementEventViews();
         
         return eventMapper.toDto(event);
     }
@@ -86,6 +90,7 @@ public class EventServiceImpl implements EventService {
             throw new RuntimeException("Event not found with id: " + id);
         }
         eventRepository.deleteById(id);
+        eventMetrics.incrementEventsDeleted();
     }
 
     @Override
@@ -98,8 +103,10 @@ public class EventServiceImpl implements EventService {
     @Override
     @Transactional(readOnly = true)
     public Page<EventDTO> searchEvents(EventSearchDTO searchDTO, Pageable pageable) {
-        return eventRepository.findAll(EventSpecification.getSpecification(searchDTO), pageable)
-                .map(eventMapper::toDto);
+        return eventMetrics.getEventSearchTimer().record(() ->
+            eventRepository.findAll(EventSpecification.getSpecification(searchDTO), pageable)
+                    .map(eventMapper::toDto)
+        );
     }
 
     @Override
@@ -142,7 +149,9 @@ public class EventServiceImpl implements EventService {
         offer.setPrixPromo(prixPromo);
         offer.setDateExpiration(dateExpiration);
         
-        return offerRepository.save(offer);
+        Offer savedOffer = offerRepository.save(offer);
+        eventMetrics.incrementOffersCreated();
+        return savedOffer;
     }
 
     @Override
@@ -168,15 +177,11 @@ public class EventServiceImpl implements EventService {
         Long reservationCount = 0L;
         Map<java.time.LocalDate, Long> stats = null;
         
-        try {
-            Long count = reservationClient.getReservationCount(eventId);
-            if (count != null) reservationCount = count;
-            
-            stats = reservationClient.getReservationStats(eventId);
-        } catch (Exception e) {
-            // Fallback or log if reservation service is unavailable
-            // System.err.println("Could not fetch reservation stats: " + e.getMessage());
-        }
+        // Circuit breaker, retry, and fallback are handled in ReservationClientWrapper
+        Long count = reservationClient.getReservationCount(eventId);
+        if (count != null) reservationCount = count;
+        
+        stats = reservationClient.getReservationStats(eventId);
 
         double revenue = reservationCount * (event.getPrix() != null ? event.getPrix() : 0.0);
         

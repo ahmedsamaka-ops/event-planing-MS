@@ -11,3 +11,35 @@ eureka:
     fetch-registry: false
   server:
     enable-self-preservation: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: when-authorized
+  info:
+    env:
+      enabled: true
+
+info:
+  app:
+    name: Discovery Server (Eureka)
+    description: Service registry and discovery server
+    version: 1.0.0
+    port: ${server.port}
+
+# ============================================
+# LOGGING CONFIGURATION
+# ============================================
+logging:
+  level:
+    root: INFO
+    org.springframework.cloud.netflix.eureka: INFO
+    com.netflix.eureka: INFO
+    com.netflix.discovery: INFO
+    org.springframework: INFO
+  loki:
+    url: http://localhost:3100

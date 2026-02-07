@@ -1,0 +1,22 @@
+package com.eventsystem.client.config;
+
+import io.micrometer.observation.ObservationRegistry;
+import io.micrometer.observation.aop.ObservedAspect;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+/**
+ * Configuration for distributed tracing and correlation IDs.
+ * Micrometer provides automatic trace_id and span_id generation.
+ */
+@Configuration
+public class TracingConfig {
+
+    /**
+     * Enable @Observed annotation for automatic tracing
+     */
+    @Bean
+    public ObservedAspect observedAspect(ObservationRegistry observationRegistry) {
+        return new ObservedAspect(observationRegistry);
+    }
+}

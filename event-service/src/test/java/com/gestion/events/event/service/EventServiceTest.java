@@ -205,4 +205,145 @@ public class EventServiceTest {
         assertEquals(20.0, stats.getOccupancyRate()); // 20/100 * 100
         assertEquals(1000.0, stats.getRevenue()); // 20 * 50
     }
+
+    // ==================== TESTS POUR releasePlaces ====================
+
+    @Test
+    void releasePlaces_ShouldIncreaseAvailablePlaces() {
+        event.setPlacesDisponibles(80);
+        when(eventRepository.findById(1L)).thenReturn(Optional.of(event));
+        when(eventRepository.save(any(Event.class))).thenReturn(event);
+
+        eventService.releasePlaces(1L, 10);
+
+        assertEquals(90, event.getPlacesDisponibles());
+        verify(eventRepository).save(event);
+    }
+
+    @Test
+    void releasePlaces_ShouldNotExceedTotalPlaces() {
+        event.setPlacesTotales(100);
+        event.setPlacesDisponibles(95);
+        when(eventRepository.findById(1L)).thenReturn(Optional.of(event));
+        when(eventRepository.save(any(Event.class))).thenReturn(event);
+
+        eventService.releasePlaces(1L, 10); // Would be 105, but capped at 100
+
+        assertEquals(100, event.getPlacesDisponibles());
+        verify(eventRepository).save(event);
+    }
+
+    @Test
+    void releasePlaces_ShouldThrowException_WhenEventNotFound() {
+        when(eventRepository.findById(999L)).thenReturn(Optional.empty());
+
+        assertThrows(RuntimeException.class, () -> eventService.releasePlaces(999L, 5));
+        verify(eventRepository, never()).save(any(Event.class));
+    }
+
+    @Test
+    void releasePlaces_ShouldHandleZeroPlaces() {
+        event.setPlacesDisponibles(80);
+        when(eventRepository.findById(1L)).thenReturn(Optional.of(event));
+        when(eventRepository.save(any(Event.class))).thenReturn(event);
+
+        eventService.releasePlaces(1L, 0);
+
+        assertEquals(80, event.getPlacesDisponibles()); // No change
+        verify(eventRepository).save(event);
+    }
+
+    // ==================== TESTS SUPPLÉMENTAIRES ====================
+
+    @Test
+    void checkAvailability_ShouldReturnFalse_WhenNotEnoughPlaces() {
+        event.setPlacesDisponibles(3);
+        when(eventRepository.findById(1L)).thenReturn(Optional.of(event));
+
+        boolean result = eventService.checkAvailability(1L, 5);
+
+        assertFalse(result);
+    }
+
+    @Test
+    void checkAvailability_ShouldReturnTrue_WhenExactPlacesAvailable() {
+        event.setPlacesDisponibles(5);
+        when(eventRepository.findById(1L)).thenReturn(Optional.of(event));
+
+        boolean result = eventService.checkAvailability(1L, 5);
+
+        assertTrue(result);
+    }
+
+    @Test
+    void deleteEvent_ShouldDeleteWhenExists() {
+        when(eventRepository.existsById(1L)).thenReturn(true);
+        doNothing().when(eventRepository).deleteById(1L);
+
+        eventService.deleteEvent(1L);
+
+        verify(eventRepository).deleteById(1L);
+    }
+
+    @Test
+    void deleteEvent_ShouldThrowException_WhenNotExists() {
+        when(eventRepository.existsById(999L)).thenReturn(false);
+
+        assertThrows(RuntimeException.class, () -> eventService.deleteEvent(999L));
+        verify(eventRepository, never()).deleteById(anyLong());
+    }
+
+    @Test
+    void getAllEvents_ShouldReturnPaginatedResults() {
+        Pageable pageable = PageRequest.of(0, 10);
+        Page<Event> eventPage = new PageImpl<>(List.of(event));
+
+        when(eventRepository.findAll(pageable)).thenReturn(eventPage);
+        when(eventMapper.toDto(event)).thenReturn(eventDTO);
+
+        Page<EventDTO> result = eventService.getAllEvents(pageable);
+
+        assertNotNull(result);
+        assertEquals(1, result.getTotalElements());
+    }
+
+    @Test
+    void getOffersByEvent_ShouldReturnOffersList() {
+        Offer offer = Offer.builder()
+                .id(1L)
+                .idEvent(1L)
+                .prixPromo(45.0)
+                .build();
+
+        when(offerRepository.findByIdEvent(1L)).thenReturn(List.of(offer));
+
+        List<Offer> offers = eventService.getOffersByEvent(1L);
+
+        assertNotNull(offers);
+        assertEquals(1, offers.size());
+        assertEquals(45.0, offers.get(0).getPrixPromo());
+    }
+
+    @Test
+    void createOffer_ShouldThrowException_WhenEventNotFound() {
+        when(eventRepository.existsById(999L)).thenReturn(false);
+
+        assertThrows(RuntimeException.class, 
+                () -> eventService.createOffer(999L, 50.0, LocalDateTime.now().plusDays(1)));
+        verify(offerRepository, never()).save(any(Offer.class));
+    }
+
+    @Test
+    void getEventsByManager_ShouldReturnPaginatedResults() {
+        Pageable pageable = PageRequest.of(0, 10);
+        Page<Event> eventPage = new PageImpl<>(List.of(event));
+
+        when(eventRepository.findByManagerId("manager-123", pageable)).thenReturn(eventPage);
+        when(eventMapper.toDto(event)).thenReturn(eventDTO);
+
+        Page<EventDTO> result = eventService.getEventsByManager("manager-123", pageable);
+
+        assertNotNull(result);
+        assertEquals(1, result.getTotalElements());
+    }
 }

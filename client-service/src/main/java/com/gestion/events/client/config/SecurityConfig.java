@@ -28,7 +28,9 @@ public class SecurityConfig {
             )
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/api/test/**").permitAll()
-                .requestMatchers("/actuator/**").permitAll()
+                // Actuator endpoints - health public, others require ADMIN
+                .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
+                .requestMatchers("/actuator/**").hasRole("ADMIN")
                 .requestMatchers(
                     "/swagger-ui/**",
                     "/swagger-ui.html",

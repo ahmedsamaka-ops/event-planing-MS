@@ -79,6 +79,19 @@ services:
       - monitoring-network
     restart: unless-stopped
 
+  # Zipkin - Distributed Tracing
+  zipkin:
+    image: openzipkin/zipkin:3.0
+    container_name: zipkin
+    ports:
+      - "9411:9411"
+    environment:
+      - STORAGE_TYPE=mem
+      - JAVA_OPTS=-Xms128m -Xmx256m
+    networks:
+      - monitoring-network
+    restart: unless-stopped
+
 volumes:
   prometheus-data:
     driver: local

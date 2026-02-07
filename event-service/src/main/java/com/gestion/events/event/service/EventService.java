@@ -27,6 +27,7 @@ public interface EventService {
     // Availability
     boolean checkAvailability(Long eventId, int placesRequested);
     void reservePlaces(Long eventId, int placesToReserve);
+    void releasePlaces(Long eventId, int placesToRelease);
     
     // Offers
     Offer createOffer(Long eventId, Double prixPromo, LocalDateTime dateExpiration);

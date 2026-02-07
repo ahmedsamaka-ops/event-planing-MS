@@ -132,4 +132,139 @@ class EventControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.revenue").value(1000.0));
     }
+
+    // ==================== TESTS POUR LES NOUVEAUX ENDPOINTS ====================
+
+    @Test
+    @WithMockUser
+    void checkAvailability_ShouldReturnTrue_WhenSeatsAvailable() throws Exception {
+        when(eventService.checkAvailability(1L, 5)).thenReturn(true);
+
+        mockMvc.perform(get("/api/events/1/availability")
+                .param("seats", "5"))
+                .andExpect(status().isOk())
+                .andExpect(content().string("true"));
+    }
+
+    @Test
+    @WithMockUser
+    void checkAvailability_ShouldReturnFalse_WhenSeatsNotAvailable() throws Exception {
+        when(eventService.checkAvailability(1L, 100)).thenReturn(false);
+
+        mockMvc.perform(get("/api/events/1/availability")
+                .param("seats", "100"))
+                .andExpect(status().isOk())
+                .andExpect(content().string("false"));
+    }
+
+    @Test
+    @WithMockUser
+    void reserveSeats_ShouldSucceed() throws Exception {
+        doNothing().when(eventService).reservePlaces(1L, 5);
+
+        mockMvc.perform(post("/api/events/1/reserve")
+                .with(csrf())
+                .param("seats", "5"))
+                .andExpect(status().isOk());
+
+        verify(eventService).reservePlaces(1L, 5);
+    }
+
+    @Test
+    @WithMockUser
+    void reserveSeats_ShouldFail_WhenNotEnoughSeats() throws Exception {
+        doThrow(new RuntimeException("Not enough places available"))
+                .when(eventService).reservePlaces(1L, 1000);
+
+        mockMvc.perform(post("/api/events/1/reserve")
+                .with(csrf())
+                .param("seats", "1000"))
+                .andExpect(status().isInternalServerError());
+    }
+
+    @Test
+    @WithMockUser
+    void releaseSeats_ShouldSucceed() throws Exception {
+        doNothing().when(eventService).releasePlaces(1L, 5);
+
+        mockMvc.perform(post("/api/events/1/release")
+                .with(csrf())
+                .param("seats", "5"))
+                .andExpect(status().isOk());
+
+        verify(eventService).releasePlaces(1L, 5);
+    }
+
+    @Test
+    @WithMockUser
+    void releaseSeats_ShouldFail_WhenEventNotFound() throws Exception {
+        doThrow(new RuntimeException("Event not found"))
+                .when(eventService).releasePlaces(999L, 5);
+
+        mockMvc.perform(post("/api/events/999/release")
+                .with(csrf())
+                .param("seats", "5"))
+                .andExpect(status().isInternalServerError());
+    }
+
+    @Test
+    @WithMockUser
+    void getEventById_ShouldReturnEvent() throws Exception {
+        when(eventService.getEventById(1L)).thenReturn(eventDTO);
+
+        mockMvc.perform(get("/api/events/1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(1L))
+                .andExpect(jsonPath("$.titre").value("Test Event"));
+    }
+
+    @Test
+    @WithMockUser
+    void getEventById_ShouldReturn500_WhenNotFound() throws Exception {
+        when(eventService.getEventById(999L)).thenThrow(new RuntimeException("Event not found"));
+
+        mockMvc.perform(get("/api/events/999"))
+                .andExpect(status().isInternalServerError());
+    }
+
+    @Test
+    @WithMockUser(roles = "MANAGER")
+    void updateEvent_ShouldSucceed_WhenManager() throws Exception {
+        when(eventService.updateEvent(eq(1L), any(EventCreateDTO.class))).thenReturn(eventDTO);
+
+        mockMvc.perform(put("/api/events/1")
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(eventCreateDTO)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(1L));
+    }
+
+    @Test
+    @WithMockUser(roles = "CLIENT")
+    void updateEvent_ShouldForbidden_WhenClient() throws Exception {
+        mockMvc.perform(put("/api/events/1")
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(eventCreateDTO)))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @WithMockUser(roles = "MANAGER")
+    void getEventsByManager_ShouldReturnEvents() throws Exception {
+        Page<EventDTO> eventPage = new PageImpl<>(Collections.singletonList(eventDTO));
+        when(eventService.getEventsByManager(eq("manager-123"), any(Pageable.class))).thenReturn(eventPage);
+
+        mockMvc.perform(get("/api/events/manager/manager-123"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].id").value(1L));
+    }
+
+    @Test
+    @WithMockUser(roles = "CLIENT")
+    void getEventsByManager_ShouldForbidden_WhenClient() throws Exception {
+        mockMvc.perform(get("/api/events/manager/manager-123"))
+                .andExpect(status().isForbidden());
+    }
 }

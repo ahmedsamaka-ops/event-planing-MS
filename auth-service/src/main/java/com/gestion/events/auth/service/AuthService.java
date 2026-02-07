@@ -8,6 +8,7 @@ import com.gestion.events.auth.metrics.AuthMetrics;
 import com.gestion.events.auth.repository.RoleRepository;
 import com.gestion.events.auth.repository.UserRepository;
 import com.gestion.events.auth.service.UserService;
+import io.micrometer.observation.annotation.Observed;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -49,6 +50,7 @@ public class AuthService {
         this.userRepository = userRepository;
     }
 
+    @Observed(name = "auth.register", contextualName = "user-registration")
     public AuthResponse register(RegisterRequest request) {
         log.info("Registering new user: {}", request.getUsername());
 
@@ -75,6 +77,7 @@ public class AuthService {
                 .build();
     }
 
+    @Observed(name = "auth.login", contextualName = "user-login")
     public AuthResponse login(LoginRequest request) {
         try {
             // Authenticate user
@@ -109,6 +112,7 @@ public class AuthService {
         }
     }
 
+    @Observed(name = "auth.refreshToken", contextualName = "refresh-token")
     public AuthResponse refreshToken(RefreshTokenRequest request) {
         authMetrics.incrementTokenRefresh();
         return refreshTokenService.findByToken(request.getRefreshToken())

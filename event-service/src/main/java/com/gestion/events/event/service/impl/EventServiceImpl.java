@@ -11,6 +11,7 @@ import com.gestion.events.event.repository.EventRepository;
 import com.gestion.events.event.repository.EventSpecification;
 import com.gestion.events.event.repository.OfferRepository;
 import com.gestion.events.event.service.EventService;
+import io.micrometer.observation.annotation.Observed;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -34,6 +35,7 @@ public class EventServiceImpl implements EventService {
 
     @Override
     @Transactional
+    @Observed(name = "event.create", contextualName = "create-event")
     public EventDTO createEvent(EventCreateDTO eventCreateDTO) {
         log.info("Creating event: {}", eventCreateDTO.getTitre());
         Event event = eventMapper.toEntity(eventCreateDTO);
@@ -43,6 +45,7 @@ public class EventServiceImpl implements EventService {
 
     @Override
     @Transactional
+    @Observed(name = "event.update", contextualName = "update-event")
     public EventDTO updateEvent(Long id, EventCreateDTO eventCreateDTO) {
         log.info("Updating event with id: {}", id);
         Event existingEvent = eventRepository.findById(id)
@@ -72,6 +75,7 @@ public class EventServiceImpl implements EventService {
 
     @Override
     @Transactional(readOnly = true)
+    @Observed(name = "event.get", contextualName = "get-event-by-id")
     public EventDTO getEventById(Long id) {
         Event event = eventRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Event not found with id: " + id));
@@ -116,6 +120,7 @@ public class EventServiceImpl implements EventService {
 
     @Override
     @Transactional(readOnly = true)
+    @Observed(name = "event.checkAvailability", contextualName = "check-availability")
     public boolean checkAvailability(Long eventId, int placesRequested) {
         Event event = eventRepository.findById(eventId)
                 .orElseThrow(() -> new RuntimeException("Event not found"));
@@ -124,16 +129,41 @@ public class EventServiceImpl implements EventService {
 
     @Override
     @Transactional
+    @Observed(name = "event.reservePlaces", contextualName = "reserve-places")
     public void reservePlaces(Long eventId, int placesToReserve) {
+        log.info("Réservation de {} places pour l'événement {}", placesToReserve, eventId);
         Event event = eventRepository.findById(eventId)
-                .orElseThrow(() -> new RuntimeException("Event not found"));
+                .orElseThrow(() -> new RuntimeException("Event not found with id: " + eventId));
 
         if (event.getPlacesDisponibles() < placesToReserve) {
-            throw new RuntimeException("Not enough places available");
+            throw new RuntimeException("Not enough places available. Requested: " + placesToReserve 
+                    + ", Available: " + event.getPlacesDisponibles());
         }
 
         event.setPlacesDisponibles(event.getPlacesDisponibles() - placesToReserve);
         eventRepository.save(event);
+        log.info("Places réservées avec succès. Places restantes: {}", event.getPlacesDisponibles());
+    }
+
+    @Override
+    @Transactional
+    @Observed(name = "event.releasePlaces", contextualName = "release-places")
+    public void releasePlaces(Long eventId, int placesToRelease) {
+        log.info("Libération de {} places pour l'événement {}", placesToRelease, eventId);
+        Event event = eventRepository.findById(eventId)
+                .orElseThrow(() -> new RuntimeException("Event not found with id: " + eventId));
+
+        int newAvailable = event.getPlacesDisponibles() + placesToRelease;
+        
+        // S'assurer qu'on ne dépasse pas le nombre total de places
+        if (newAvailable > event.getPlacesTotales()) {
+            log.warn("Tentative de libérer plus de places que le total. Ajustement au maximum.");
+            newAvailable = event.getPlacesTotales();
+        }
+
+        event.setPlacesDisponibles(newAvailable);
+        eventRepository.save(event);
+        log.info("Places libérées avec succès. Places disponibles: {}", event.getPlacesDisponibles());
     }
 
     @Override

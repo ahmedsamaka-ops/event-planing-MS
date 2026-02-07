@@ -82,4 +82,30 @@ public class EventController {
     public ResponseEntity<EventStatisticsDTO> getEventStatistics(@PathVariable Long id) {
         return ResponseEntity.ok(eventService.getEventStatistics(id));
     }
+
+    @GetMapping("/{id}/availability")
+    @Operation(summary = "Vérifier la disponibilité des places", description = "Vérifie si le nombre de places demandé est disponible")
+    public ResponseEntity<Boolean> checkAvailability(
+            @PathVariable Long id,
+            @RequestParam int seats) {
+        return ResponseEntity.ok(eventService.checkAvailability(id, seats));
+    }
+
+    @PostMapping("/{id}/reserve")
+    @Operation(summary = "Réserver des places", description = "Réserve un nombre de places pour un événement (appelé par le service de réservation)")
+    public ResponseEntity<Void> reserveSeats(
+            @PathVariable Long id,
+            @RequestParam int seats) {
+        eventService.reservePlaces(id, seats);
+        return ResponseEntity.ok().build();
+    }
+
+    @PostMapping("/{id}/release")
+    @Operation(summary = "Libérer des places", description = "Libère des places précédemment réservées (annulation/expiration)")
+    public ResponseEntity<Void> releaseSeats(
+            @PathVariable Long id,
+            @RequestParam int seats) {
+        eventService.releasePlaces(id, seats);
+        return ResponseEntity.ok().build();
+    }
 }

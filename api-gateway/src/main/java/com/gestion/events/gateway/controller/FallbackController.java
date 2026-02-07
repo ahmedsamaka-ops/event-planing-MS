@@ -34,6 +34,12 @@ public class FallbackController {
         return buildFallbackResponse("Reservation Service");
     }
 
+    @GetMapping("/auth-service")
+    public ResponseEntity<Map<String, Object>> authServiceFallback() {
+        log.warn("Auth service is currently unavailable - fallback triggered");
+        return buildFallbackResponse("Auth Service");
+    }
+
     private ResponseEntity<Map<String, Object>> buildFallbackResponse(String serviceName) {
         Map<String, Object> response = new HashMap<>();
         response.put("timestamp", LocalDateTime.now());

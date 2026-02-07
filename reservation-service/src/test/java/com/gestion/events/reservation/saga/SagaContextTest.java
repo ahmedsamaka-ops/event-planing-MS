@@ -17,7 +17,7 @@ class SagaContextTest {
     @DisplayName("Création d'un contexte Saga")
     void testCreateSagaContext() {
         UUID userId = UUID.randomUUID();
-        UUID eventId = UUID.randomUUID();
+        Long eventId = 1L;
         Integer nombrePlaces = 5;
 
         SagaContext context = SagaContext.create(userId, eventId, nombrePlaces);
@@ -36,7 +36,7 @@ class SagaContextTest {
     @Test
     @DisplayName("Ajouter une étape au contexte")
     void testAddStep() {
-        SagaContext context = SagaContext.create(UUID.randomUUID(), UUID.randomUUID(), 2);
+        SagaContext context = SagaContext.create(UUID.randomUUID(), 1L, 2);
 
         context.addStep("CHECK_AVAILABILITY", true, "5 places disponibles");
 
@@ -49,7 +49,7 @@ class SagaContextTest {
     @Test
     @DisplayName("Marquer la saga comme échouée")
     void testFailSaga() {
-        SagaContext context = SagaContext.create(UUID.randomUUID(), UUID.randomUUID(), 2);
+        SagaContext context = SagaContext.create(UUID.randomUUID(), 1L, 2);
 
         context.fail("RESERVE_SEATS", "Places insuffisantes");
 
@@ -63,7 +63,7 @@ class SagaContextTest {
     @Test
     @DisplayName("Compléter la saga avec succès")
     void testCompleteSaga() {
-        SagaContext context = SagaContext.create(UUID.randomUUID(), UUID.randomUUID(), 2);
+        SagaContext context = SagaContext.create(UUID.randomUUID(), 1L, 2);
 
         context.complete();
 
@@ -86,7 +86,7 @@ class SagaContextTest {
     @Test
     @DisplayName("Une saga récente n'est pas en timeout")
     void testSagaNotTimedOut() {
-        SagaContext context = SagaContext.create(UUID.randomUUID(), UUID.randomUUID(), 2);
+        SagaContext context = SagaContext.create(UUID.randomUUID(), 1L, 2);
 
         assertFalse(context.isTimedOut(), "Une saga récente ne devrait pas être en timeout");
     }
@@ -94,7 +94,7 @@ class SagaContextTest {
     @Test
     @DisplayName("Progression des étapes de la saga")
     void testSagaStepsProgression() {
-        SagaContext context = SagaContext.create(UUID.randomUUID(), UUID.randomUUID(), 3);
+        SagaContext context = SagaContext.create(UUID.randomUUID(), 1L, 3);
 
         // Étape 1
         context.addStep("CHECK_AVAILABILITY", true, "OK");

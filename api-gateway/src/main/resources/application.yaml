@@ -94,3 +94,17 @@ management:
   zipkin:
     tracing:
       endpoint: http://localhost:9411/api/v2/spans
+
+# ============================================
+# LOGGING CONFIGURATION
+# ============================================
+logging:
+  level:
+    root: INFO
+    com.gestion.events: DEBUG
+    org.springframework.cloud.gateway: DEBUG
+    org.springframework.web: DEBUG
+    io.github.resilience4j: DEBUG
+    io.micrometer.tracing: DEBUG
+  loki:
+    url: http://localhost:3100

@@ -2,6 +2,7 @@ package com.gestion.events.reservation.client;
 
 import com.gestion.events.reservation.dto.EventInfoDTO;
 import com.gestion.events.reservation.exception.EventServiceUnavailableException;
+import io.micrometer.observation.annotation.Observed;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
@@ -34,6 +35,7 @@ public class EventServiceClient {
      * @return Informations de l'événement
      * @throws EventServiceUnavailableException si le service n'est pas disponible
      */
+    @Observed(name = "http.client.event.getInfo", contextualName = "get-event-info")
     public EventInfoDTO getEventInfo(Long eventId) {
         try {
             String url = eventServiceUrl + "/api/events/" + eventId;
@@ -61,6 +63,7 @@ public class EventServiceClient {
      * @param requestedSeats Nombre de places demandées
      * @return true si les places sont disponibles
      */
+    @Observed(name = "http.client.event.checkAvailability", contextualName = "check-event-availability")
     public boolean checkAvailability(Long eventId, int requestedSeats) {
         try {
             EventInfoDTO event = getEventInfo(eventId);
@@ -78,6 +81,7 @@ public class EventServiceClient {
      * @param seats   Nombre de places à réserver
      * @return true si la réservation a réussi
      */
+    @Observed(name = "http.client.event.reserveSeats", contextualName = "reserve-event-seats")
     public boolean reserveSeats(Long eventId, int seats) {
         try {
             String url = eventServiceUrl + "/api/events/" + eventId + "/reserve?seats=" + seats;
@@ -104,6 +108,7 @@ public class EventServiceClient {
      * @param seats   Nombre de places à libérer
      * @return true si la libération a réussi
      */
+    @Observed(name = "http.client.event.releaseSeats", contextualName = "release-event-seats")
     public boolean releaseSeats(Long eventId, int seats) {
         try {
             String url = eventServiceUrl + "/api/events/" + eventId + "/release?seats=" + seats;

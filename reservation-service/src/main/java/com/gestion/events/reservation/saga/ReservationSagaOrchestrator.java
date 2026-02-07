@@ -8,6 +8,7 @@ import com.gestion.events.reservation.exception.*;
 import com.gestion.events.reservation.mapper.ReservationMapper;
 import com.gestion.events.reservation.producer.ReservationEventPublisher;
 import com.gestion.events.reservation.repository.ReservationRepository;
+import io.micrometer.observation.annotation.Observed;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -54,6 +55,7 @@ public class ReservationSagaOrchestrator {
      * @throws SagaTransactionException si la transaction échoue
      */
     @Transactional
+    @Observed(name = "saga.createReservation", contextualName = "saga-create-reservation")
     public ReservationResponseDTO executeCreateReservationSaga(ReservationCreateDTO dto, UUID userId) {
         SagaContext context = SagaContext.create(userId, dto.getEventId(), dto.getNombrePlaces());
 

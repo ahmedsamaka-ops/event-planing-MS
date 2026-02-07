@@ -11,6 +11,7 @@ import com.gestion.events.reservation.repository.ReservationRepository;
 import com.gestion.events.reservation.service.ReservationService;
 import com.gestion.events.reservation.service.ReservationHistoryService;
 import com.gestion.events.reservation.saga.ReservationSagaOrchestrator;
+import io.micrometer.observation.annotation.Observed;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -42,6 +43,7 @@ public class ReservationServiceImpl implements ReservationService {
     private final ReservationHistoryService historyService;
 
     @Override
+    @Observed(name = "reservation.create", contextualName = "create-reservation")
     public ReservationResponseDTO createReservation(ReservationCreateDTO dto, UUID userId) {
         log.info("Création d'une réservation pour l'utilisateur {} et l'événement {}", userId, dto.getEventId());
 
@@ -85,6 +87,7 @@ public class ReservationServiceImpl implements ReservationService {
 
     @Override
     @Transactional(readOnly = true)
+    @Observed(name = "reservation.get", contextualName = "get-reservation-by-id")
     public ReservationResponseDTO getReservationById(UUID id) {
         log.debug("Recherche de la réservation avec l'ID: {}", id);
 
@@ -106,6 +109,7 @@ public class ReservationServiceImpl implements ReservationService {
     }
 
     @Override
+    @Observed(name = "reservation.update", contextualName = "update-reservation")
     public ReservationResponseDTO updateReservation(UUID id, ReservationUpdateDTO dto, UUID userId) {
         log.info("Mise à jour de la réservation {} par l'utilisateur {}", id, userId);
 
@@ -182,6 +186,7 @@ public class ReservationServiceImpl implements ReservationService {
     }
 
     @Override
+    @Observed(name = "reservation.cancel", contextualName = "cancel-reservation")
     public void cancelReservation(UUID id, UUID userId, String reason) {
         log.info("Annulation de la réservation {} par l'utilisateur {}", id, userId);
 
@@ -232,6 +237,7 @@ public class ReservationServiceImpl implements ReservationService {
     }
 
     @Override
+    @Observed(name = "reservation.confirm", contextualName = "confirm-reservation")
     public ReservationResponseDTO confirmReservation(UUID id) {
         log.info("Confirmation de la réservation {}", id);
 

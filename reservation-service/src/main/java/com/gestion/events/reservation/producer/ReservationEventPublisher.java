@@ -1,6 +1,7 @@
 package com.gestion.events.reservation.producer;
 
 import com.gestion.events.reservation.dto.*;
+import io.micrometer.observation.annotation.Observed;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.core.KafkaTemplate;
@@ -31,6 +32,7 @@ public class ReservationEventPublisher {
      * Publie un événement de création de réservation.
      */
     @Retryable(value = Exception.class, maxAttempts = 3, backoff = @Backoff(delay = 1000))
+    @Observed(name = "kafka.publish.reservation.created", contextualName = "publish-reservation-created")
     public void publishReservationCreated(ReservationResponseDTO reservation) {
         ReservationCreatedEvent event = ReservationCreatedEvent.from(reservation);
 
@@ -44,6 +46,7 @@ public class ReservationEventPublisher {
      * Publie un événement de confirmation de réservation.
      */
     @Retryable(value = Exception.class, maxAttempts = 3, backoff = @Backoff(delay = 1000))
+    @Observed(name = "kafka.publish.reservation.confirmed", contextualName = "publish-reservation-confirmed")
     public void publishReservationConfirmed(ReservationResponseDTO reservation) {
         ReservationConfirmedEvent event = ReservationConfirmedEvent.builder()
                 .reservationId(reservation.getId())
@@ -66,6 +69,7 @@ public class ReservationEventPublisher {
      * Publie un événement de modification de réservation.
      */
     @Retryable(value = Exception.class, maxAttempts = 3, backoff = @Backoff(delay = 1000))
+    @Observed(name = "kafka.publish.reservation.modified", contextualName = "publish-reservation-modified")
     public void publishReservationModified(
             UUID reservationId,
             UUID userId,
@@ -87,6 +91,7 @@ public class ReservationEventPublisher {
      * Publie un événement d'annulation de réservation.
      */
     @Retryable(value = Exception.class, maxAttempts = 3, backoff = @Backoff(delay = 1000))
+    @Observed(name = "kafka.publish.reservation.cancelled", contextualName = "publish-reservation-cancelled")
     public void publishReservationCancelled(
             UUID reservationId,
             UUID userId,
@@ -107,6 +112,7 @@ public class ReservationEventPublisher {
      * Publie un événement d'expiration de réservation.
      */
     @Retryable(value = Exception.class, maxAttempts = 3, backoff = @Backoff(delay = 1000))
+    @Observed(name = "kafka.publish.reservation.expired", contextualName = "publish-reservation-expired")
     public void publishReservationExpired(
             UUID reservationId,
             UUID userId,

@@ -56,26 +56,12 @@ eureka:
 jwt:
   secret: 404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970
 
-<<<<<<< HEAD
 # Configuration des services externes
 services:
   event:
     url: http://localhost:8082
-=======
-management:
-  endpoints:
-    web:
-      exposure:
-        include: health,info,metrics,prometheus
-  endpoint:
-    health:
-      show-details: when-authorized
-  info:
-    env:
-      enabled: true
-  metrics:
-    tags:
-      application: ${spring.application.name}
+
+
 
 info:
   app:
@@ -83,7 +69,6 @@ info:
     description: Service de gestion des réservations avec pattern Saga
     version: 1.0.0
     port: ${server.port}
->>>>>>> cbbd163facfdd27c1cadecca75cd6e4cb771f88b
 
 # ============================================
 # CONFIGURATION OPENAPI / SWAGGER
@@ -108,10 +93,8 @@ springdoc:
   group-configs:
     - group: reservation-service
       paths-to-match: /**
-<<<<<<< HEAD
       packages-to-scan: com.gestion.events.reservation.controller
-=======
-      packages-to-scan: com.gestion.events.reservation.controller
+
 # ============================================
 # LOGGING CONFIGURATION
 # ============================================
@@ -131,14 +114,26 @@ logging:
 # ============================================
 # DISTRIBUTED TRACING CONFIGURATION
 # ============================================
+# ============================================
+# MANAGEMENT & TRACING CONFIGURATION
+# ============================================
 management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: when-authorized
+  info:
+    env:
+      enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
   tracing:
     sampling:
       probability: 1.0
   zipkin:
     tracing:
       endpoint: http://localhost:9411/api/v2/spans
-  client:
-    service-url:
-      defaultZone: http://localhost:8761/eureka/
->>>>>>> cbbd163facfdd27c1cadecca75cd6e4cb771f88b

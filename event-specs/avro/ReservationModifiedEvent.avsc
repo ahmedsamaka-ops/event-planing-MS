@@ -1,0 +1,52 @@
+{
+  "namespace": "com.gestion.events.common.events",
+  "type": "record",
+  "name": "ReservationModifiedEvent",
+  "doc": "Événement émis lorsqu'une réservation est modifiée (changement de places, upgrade, etc.).",
+  "fields": [
+    {
+      "name": "reservationId",
+      "type": "string",
+      "logicalType": "uuid",
+      "doc": "ID de la réservation modifiée"
+    },
+    {
+      "name": "userId",
+      "type": "string",
+      "logicalType": "uuid",
+      "doc": "ID de l'utilisateur"
+    },
+    {
+      "name": "eventId",
+      "type": "string",
+      "logicalType": "uuid",
+      "doc": "ID de l'événement"
+    },
+    {
+      "name": "ancienNombrePlaces",
+      "type": "int",
+      "doc": "Nombre de places avant modification"
+    },
+    {
+      "name": "nouveauNombrePlaces",
+      "type": "int",
+      "doc": "Nombre de places après modification"
+    },
+    {
+      "name": "ancienMontant",
+      "type": "double",
+      "doc": "Montant total avant modification"
+    },
+    {
+      "name": "nouveauMontant",
+      "type": "double",
+      "doc": "Montant total après modification"
+    },
+    {
+      "name": "timestamp",
+      "type": "long",
+      "logicalType": "timestamp-millis",
+      "doc": "Date de la modification"
+    }
+  ]
+}

@@ -7,6 +7,8 @@ import com.gestion.events.auth.entity.User;
 import com.gestion.events.auth.metrics.AuthMetrics;
 import com.gestion.events.auth.repository.RoleRepository;
 import com.gestion.events.auth.repository.UserRepository;
+import com.gestion.events.auth.service.UserService;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -19,80 +21,48 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
+@Slf4j
 public class AuthService {
 
-    private final UserRepository userRepository;
-    private final RoleRepository roleRepository;
-    private final PasswordEncoder passwordEncoder;
+    private final UserService userService;
     private final JwtService jwtService;
     private final RefreshTokenService refreshTokenService;
     private final CustomUserDetailsService userDetailsService;
     private final AuthenticationManager authenticationManager;
     private final AuthMetrics authMetrics;
+    private final UserRepository userRepository; // Kept for findByUsername in login
 
     public AuthService(
-            UserRepository userRepository,
-            RoleRepository roleRepository,
-            PasswordEncoder passwordEncoder,
+            UserService userService,
             JwtService jwtService,
             RefreshTokenService refreshTokenService,
             CustomUserDetailsService userDetailsService,
             AuthenticationManager authenticationManager,
-            AuthMetrics authMetrics
-    ) {
-        this.userRepository = userRepository;
-        this.roleRepository = roleRepository;
-        this.passwordEncoder = passwordEncoder;
+            AuthMetrics authMetrics,
+            UserRepository userRepository) {
+        this.userService = userService;
         this.jwtService = jwtService;
         this.refreshTokenService = refreshTokenService;
         this.userDetailsService = userDetailsService;
         this.authenticationManager = authenticationManager;
         this.authMetrics = authMetrics;
+        this.userRepository = userRepository;
     }
 
     public AuthResponse register(RegisterRequest request) {
-        // Check if username exists
-        if (userRepository.existsByUsername(request.getUsername())) {
-            throw new RuntimeException("Username is already taken");
-        }
+        log.info("Registering new user: {}", request.getUsername());
 
-        // Check if email exists
-        if (userRepository.existsByEmail(request.getEmail())) {
-            throw new RuntimeException("Email is already in use");
-        }
+        // Delegate user creation to UserService
+        User savedUser = userService.createUser(request);
 
-        // Create new user
-        User user = new User();
-        user.setUsername(request.getUsername());
-        user.setEmail(request.getEmail());
-        user.setPassword(passwordEncoder.encode(request.getPassword()));
-        user.setFirstName(request.getFirstName());
-        user.setLastName(request.getLastName());
-
-        // Assign roles
-        Set<Role> roles = new HashSet<>();
-        if (request.getRoles() != null && !request.getRoles().isEmpty()) {
-            for (String roleName : request.getRoles()) {
-                Role role = roleRepository.findByName("ROLE_" + roleName.toUpperCase())
-                        .orElseThrow(() -> new RuntimeException("Role not found: " + roleName));
-                roles.add(role);
-            }
-        } else {
-            // Default role is CLIENT
-            Role clientRole = roleRepository.findByName("ROLE_CLIENT")
-                    .orElseThrow(() -> new RuntimeException("Default role not found"));
-            roles.add(clientRole);
-        }
-        user.setRoles(roles);
-
-        // Save user
-        User savedUser = userRepository.save(user);
         authMetrics.incrementRegistrations();
 
         // Generate tokens
         UserDetails userDetails = userDetailsService.loadUserByUsername(savedUser.getUsername());
         String accessToken = jwtService.generateToken(userDetails);
         RefreshToken refreshToken = refreshTokenService.createRefreshToken(savedUser.getId());
+
+        log.info("User registered successfully: {}", savedUser.getUsername());
 
         return AuthResponse.builder()
                 .accessToken(accessToken)
@@ -111,9 +81,7 @@ public class AuthService {
             authenticationManager.authenticate(
                     new UsernamePasswordAuthenticationToken(
                             request.getUsername(),
-                            request.getPassword()
-                    )
-            );
+                            request.getPassword()));
 
             // Load user details
             UserDetails userDetails = userDetailsService.loadUserByUsername(request.getUsername());
@@ -149,7 +117,7 @@ public class AuthService {
                 .map(user -> {
                     UserDetails userDetails = userDetailsService.loadUserByUsername(user.getUsername());
                     String accessToken = jwtService.generateToken(userDetails);
-                    
+
                     return AuthResponse.builder()
                             .accessToken(accessToken)
                             .refreshToken(request.getRefreshToken())

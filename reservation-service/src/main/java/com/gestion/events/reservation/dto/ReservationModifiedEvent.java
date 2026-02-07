@@ -19,17 +19,17 @@ public class ReservationModifiedEvent {
 
     private UUID reservationId;
     private UUID userId;
-    private UUID eventId;
+    private Long eventId;
     private Integer ancienNombrePlaces;
     private Integer nouveauNombrePlaces;
     private String status;
     private LocalDateTime timestamp;
     private String eventType;
-    
+
     public static ReservationModifiedEvent create(
             UUID reservationId,
             UUID userId,
-            UUID eventId,
+            Long eventId,
             Integer ancienNombrePlaces,
             Integer nouveauNombrePlaces,
             String status) {

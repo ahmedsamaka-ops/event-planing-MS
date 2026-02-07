@@ -1,0 +1,42 @@
+{
+  "namespace": "com.gestion.events.common.events",
+  "type": "record",
+  "name": "ReservationExpiredEvent",
+  "doc": "Événement émis lorsqu'une réservation PENDING expire sans paiement.",
+  "fields": [
+    {
+      "name": "reservationId",
+      "type": "string",
+      "logicalType": "uuid",
+      "doc": "ID de la réservation expirée"
+    },
+    {
+      "name": "userId",
+      "type": "string",
+      "logicalType": "uuid",
+      "doc": "ID de l'utilisateur"
+    },
+    {
+      "name": "eventId",
+      "type": "string",
+      "logicalType": "uuid",
+      "doc": "ID de l'événement"
+    },
+    {
+      "name": "nombrePlaces",
+      "type": "int",
+      "doc": "Nombre de places libérées"
+    },
+    {
+      "name": "dateCreation",
+      "type": "string",
+      "doc": "Date de création de la réservation ISO-8601"
+    },
+    {
+      "name": "timestamp",
+      "type": "long",
+      "logicalType": "timestamp-millis",
+      "doc": "Date de l'expiration"
+    }
+  ]
+}

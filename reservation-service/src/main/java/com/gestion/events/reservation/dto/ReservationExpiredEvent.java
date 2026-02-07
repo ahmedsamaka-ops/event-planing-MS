@@ -19,15 +19,15 @@ public class ReservationExpiredEvent {
 
     private UUID reservationId;
     private UUID userId;
-    private UUID eventId;
+    private Long eventId;
     private Integer nombrePlacesLiberees;
     private LocalDateTime timestamp;
     private String eventType;
-    
+
     public static ReservationExpiredEvent create(
             UUID reservationId,
             UUID userId,
-            UUID eventId,
+            Long eventId,
             Integer nombrePlacesLiberees) {
         return ReservationExpiredEvent.builder()
                 .reservationId(reservationId)

@@ -36,7 +36,8 @@ public class EventController {
     @PutMapping("/{id}")
     @PreAuthorize("hasRole('MANAGER')")
     @Operation(summary = "Mettre à jour un événement", description = "Réservé aux managers")
-    public ResponseEntity<EventDTO> updateEvent(@PathVariable Long id, @Valid @RequestBody EventCreateDTO eventCreateDTO) {
+    public ResponseEntity<EventDTO> updateEvent(@PathVariable Long id,
+            @Valid @RequestBody EventCreateDTO eventCreateDTO) {
         return ResponseEntity.ok(eventService.updateEvent(id, eventCreateDTO));
     }
 
@@ -60,18 +61,18 @@ public class EventController {
         return ResponseEntity.ok(eventService.getAllEvents(pageable));
     }
 
-    @PostMapping("/search")
+    @GetMapping("/search")
     @Operation(summary = "Recherche avancée d'événements")
-    public ResponseEntity<Page<EventDTO>> searchEvents(@RequestBody EventSearchDTO searchDTO, 
-                                                       @PageableDefault(size = 10) Pageable pageable) {
+    public ResponseEntity<Page<EventDTO>> searchEvents(@ModelAttribute EventSearchDTO searchDTO,
+            @PageableDefault(size = 10) Pageable pageable) {
         return ResponseEntity.ok(eventService.searchEvents(searchDTO, pageable));
     }
 
     @GetMapping("/manager/{managerId}")
     @PreAuthorize("hasRole('MANAGER')")
     @Operation(summary = "Lister les événements d'un manager", description = "Retourne les événements créés par le manager")
-    public ResponseEntity<Page<EventDTO>> getEventsByManager(@PathVariable String managerId, 
-                                                             @PageableDefault(size = 10) Pageable pageable) {
+    public ResponseEntity<Page<EventDTO>> getEventsByManager(@PathVariable String managerId,
+            @PageableDefault(size = 10) Pageable pageable) {
         return ResponseEntity.ok(eventService.getEventsByManager(managerId, pageable));
     }
 

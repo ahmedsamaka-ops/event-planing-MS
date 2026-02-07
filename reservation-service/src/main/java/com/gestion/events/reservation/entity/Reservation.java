@@ -19,10 +19,10 @@ import java.util.UUID;
  */
 @Entity
 @Table(name = "reservations", indexes = {
-    @Index(name = "idx_reservation_user_id", columnList = "user_id"),
-    @Index(name = "idx_reservation_event_id", columnList = "event_id"),
-    @Index(name = "idx_reservation_status", columnList = "status"),
-    @Index(name = "idx_reservation_created_at", columnList = "created_at")
+        @Index(name = "idx_reservation_user_id", columnList = "user_id"),
+        @Index(name = "idx_reservation_event_id", columnList = "event_id"),
+        @Index(name = "idx_reservation_status", columnList = "status"),
+        @Index(name = "idx_reservation_created_at", columnList = "created_at")
 })
 @Data
 @NoArgsConstructor
@@ -40,7 +40,7 @@ public class Reservation {
 
     @NotNull(message = "L'ID événement est obligatoire")
     @Column(name = "event_id", nullable = false)
-    private UUID eventId;
+    private Long eventId;
 
     @NotNull(message = "Le nombre de places est obligatoire")
     @Positive(message = "Le nombre de places doit être positif")

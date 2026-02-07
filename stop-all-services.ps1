@@ -1,24 +1,32 @@
-# Script to stop all running microservices
-# Finds and kills all Java processes running the microservices
+# ============================================================================
+# Stop All Microservices Script
+# ============================================================================
+# This script stops all running Java processes (Spring Boot services)
 
-Write-Host "=== Stopping All Microservices ===" -ForegroundColor Red
+Write-Host "========================================" -ForegroundColor Cyan
+Write-Host "Stopping Event Management System" -ForegroundColor Cyan
+Write-Host "========================================" -ForegroundColor Cyan
+Write-Host ""
 
-$services = @(
-    "DiscoveryServerApplication",
-    "ApiGatewayApplication",
-    "EventServiceApplication",
-    "ReservationServiceApplication",
-    "ClientServiceApplication"
-)
+# Find all Java processes
+$javaProcesses = Get-Process -Name "java" -ErrorAction SilentlyContinue
 
-foreach ($service in $services) {
-    Write-Host "Stopping $service..." -ForegroundColor Yellow
-    Get-Process java -ErrorAction SilentlyContinue | Where-Object {
-        $_.CommandLine -like "*$service*"
-    } | ForEach-Object {
-        Write-Host "  Killing process $($_.Id)..." -ForegroundColor Gray
-        Stop-Process -Id $_.Id -Force
+if ($javaProcesses) {
+    Write-Host "Found $($javaProcesses.Count) Java process(es) running" -ForegroundColor Yellow
+    Write-Host ""
+    
+    foreach ($process in $javaProcesses) {
+        Write-Host "Stopping process: $($process.Id) - $($process.ProcessName)" -ForegroundColor Red
+        Stop-Process -Id $process.Id -Force
     }
+    
+    Write-Host ""
+    Write-Host "All Java processes stopped" -ForegroundColor Green
+}
+else {
+    Write-Host "No Java processes found running" -ForegroundColor Yellow
 }
 
-Write-Host "`n=== All services stopped ===" -ForegroundColor Green
+Write-Host ""
+Write-Host "Press any key to exit..." -ForegroundColor Yellow
+$null = $Host.UI.RawUI.ReadKey("NoEcho,IncludeKeyDown")

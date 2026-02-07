@@ -19,13 +19,13 @@ public class ReservationClientWrapper {
 
     private final ReservationClient reservationClient;
 
-    @CircuitBreaker(name = "reservationService", fallbackMethod = "getReservationCountFallback")
+    @CircuitBreaker(name = "reservationService", fallbackMethod = "getConfirmedReservationsCountFallback")
     @Retry(name = "reservationService")
     @RateLimiter(name = "reservationService")
     @Bulkhead(name = "reservationService")
-    public Long getReservationCount(Long eventId) {
+    public Long getConfirmedReservationsCount(Long eventId) {
         log.debug("Calling reservation service to get count for event {}", eventId);
-        return reservationClient.getReservationCount(eventId);
+        return reservationClient.getConfirmedReservationsCount(eventId);
     }
 
     @CircuitBreaker(name = "reservationService", fallbackMethod = "getReservationStatsFallback")
@@ -38,9 +38,10 @@ public class ReservationClientWrapper {
     }
 
     // Fallback methods
-    
-    private Long getReservationCountFallback(Long eventId, Exception ex) {
-        log.error("Fallback triggered for getReservationCount for event {}. Error: {}", eventId, ex.getMessage());
+
+    private Long getConfirmedReservationsCountFallback(Long eventId, Exception ex) {
+        log.error("Fallback triggered for getConfirmedReservationsCount for event {}. Error: {}", eventId,
+                ex.getMessage());
         return 0L; // Return 0 as default when service is unavailable
     }
 

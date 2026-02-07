@@ -20,7 +20,7 @@ public class ReservationConfirmedEvent {
 
     private UUID reservationId;
     private UUID userId;
-    private UUID eventId;
+    private Long eventId;
     private Integer nombrePlaces;
     private BigDecimal prixTotal;
     private String status;

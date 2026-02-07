@@ -10,6 +10,7 @@ import org.springframework.batch.core.JobExecutionListener;
 import org.springframework.stereotype.Component;
 
 import java.time.Duration;
+import java.time.ZoneOffset;
 import java.util.concurrent.TimeUnit;
 
 @Component
@@ -42,10 +43,12 @@ public class JobCompletionNotificationListener implements JobExecutionListener {
     @Override
     public void afterJob(JobExecution jobExecution) {
         if (jobExecution.getStatus() == BatchStatus.COMPLETED) {
-            log.info("Job {} finished SUCCESSFULLY at {}", jobExecution.getJobInstance().getJobName(), jobExecution.getEndTime());
+            log.info("Job {} finished SUCCESSFULLY at {}", jobExecution.getJobInstance().getJobName(),
+                    jobExecution.getEndTime());
             batchJobSuccessCounter.increment();
         } else {
-            log.error("Job {} FAILED with status {} at {}", jobExecution.getJobInstance().getJobName(), jobExecution.getStatus(), jobExecution.getEndTime());
+            log.error("Job {} FAILED with status {} at {}", jobExecution.getJobInstance().getJobName(),
+                    jobExecution.getStatus(), jobExecution.getEndTime());
             jobExecution.getAllFailureExceptions().forEach(e -> log.error("Job failure exception", e));
             batchJobFailureCounter.increment();
         }
@@ -53,9 +56,8 @@ public class JobCompletionNotificationListener implements JobExecutionListener {
         // Record job duration
         if (jobExecution.getStartTime() != null && jobExecution.getEndTime() != null) {
             Duration duration = Duration.between(
-                    jobExecution.getStartTime().toInstant(),
-                    jobExecution.getEndTime().toInstant()
-            );
+                    jobExecution.getStartTime().toInstant(ZoneOffset.UTC),
+                    jobExecution.getEndTime().toInstant(ZoneOffset.UTC));
             batchJobDurationTimer.record(duration.toMillis(), TimeUnit.MILLISECONDS);
             log.info("Job {} duration: {} ms", jobExecution.getJobInstance().getJobName(), duration.toMillis());
         }

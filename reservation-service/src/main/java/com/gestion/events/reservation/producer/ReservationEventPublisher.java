@@ -14,7 +14,8 @@ import java.util.concurrent.CompletableFuture;
 
 /**
  * Publisher pour les événements de réservation via Kafka.
- * Gère la publication des événements de création, modification, annulation et expiration.
+ * Gère la publication des événements de création, modification, annulation et
+ * expiration.
  */
 @Component
 @RequiredArgsConstructor
@@ -23,7 +24,7 @@ public class ReservationEventPublisher {
 
     private static final String TOPIC_RESERVATION_EVENTS = "reservation-events";
     private static final String TOPIC_RESERVATION_NOTIFICATIONS = "reservation-notifications";
-    
+
     private final KafkaTemplate<String, Object> kafkaTemplate;
 
     /**
@@ -32,9 +33,9 @@ public class ReservationEventPublisher {
     @Retryable(value = Exception.class, maxAttempts = 3, backoff = @Backoff(delay = 1000))
     public void publishReservationCreated(ReservationResponseDTO reservation) {
         ReservationCreatedEvent event = ReservationCreatedEvent.from(reservation);
-        
+
         log.info("📤 Publication événement RESERVATION_CREATED pour réservation {}", reservation.getId());
-        
+
         sendEvent(TOPIC_RESERVATION_EVENTS, reservation.getId().toString(), event);
         sendEvent(TOPIC_RESERVATION_NOTIFICATIONS, reservation.getUserId().toString(), event);
     }
@@ -54,9 +55,9 @@ public class ReservationEventPublisher {
                 .timestamp(java.time.LocalDateTime.now())
                 .eventType("RESERVATION_CONFIRMED")
                 .build();
-        
+
         log.info("📤 Publication événement RESERVATION_CONFIRMED pour réservation {}", reservation.getId());
-        
+
         sendEvent(TOPIC_RESERVATION_EVENTS, reservation.getId().toString(), event);
         sendEvent(TOPIC_RESERVATION_NOTIFICATIONS, reservation.getUserId().toString(), event);
     }
@@ -68,16 +69,16 @@ public class ReservationEventPublisher {
     public void publishReservationModified(
             UUID reservationId,
             UUID userId,
-            UUID eventId,
+            Long eventId,
             Integer ancienNombrePlaces,
             Integer nouveauNombrePlaces,
             String status) {
-        
+
         ReservationModifiedEvent event = ReservationModifiedEvent.create(
                 reservationId, userId, eventId, ancienNombrePlaces, nouveauNombrePlaces, status);
-        
+
         log.info("📤 Publication événement RESERVATION_MODIFIED pour réservation {}", reservationId);
-        
+
         sendEvent(TOPIC_RESERVATION_EVENTS, reservationId.toString(), event);
         sendEvent(TOPIC_RESERVATION_NOTIFICATIONS, userId.toString(), event);
     }
@@ -89,15 +90,15 @@ public class ReservationEventPublisher {
     public void publishReservationCancelled(
             UUID reservationId,
             UUID userId,
-            UUID eventId,
+            Long eventId,
             Integer nombrePlacesLiberees,
             String reason) {
-        
+
         ReservationCancelledEvent event = ReservationCancelledEvent.create(
                 reservationId, userId, eventId, nombrePlacesLiberees, reason);
-        
+
         log.info("📤 Publication événement RESERVATION_CANCELLED pour réservation {}", reservationId);
-        
+
         sendEvent(TOPIC_RESERVATION_EVENTS, reservationId.toString(), event);
         sendEvent(TOPIC_RESERVATION_NOTIFICATIONS, userId.toString(), event);
     }
@@ -109,14 +110,14 @@ public class ReservationEventPublisher {
     public void publishReservationExpired(
             UUID reservationId,
             UUID userId,
-            UUID eventId,
+            Long eventId,
             Integer nombrePlacesLiberees) {
-        
+
         ReservationExpiredEvent event = ReservationExpiredEvent.create(
                 reservationId, userId, eventId, nombrePlacesLiberees);
-        
+
         log.info("📤 Publication événement RESERVATION_EXPIRED pour réservation {}", reservationId);
-        
+
         sendEvent(TOPIC_RESERVATION_EVENTS, reservationId.toString(), event);
         sendEvent(TOPIC_RESERVATION_NOTIFICATIONS, userId.toString(), event);
     }
@@ -127,12 +128,12 @@ public class ReservationEventPublisher {
     private void sendEvent(String topic, String key, Object event) {
         try {
             CompletableFuture<SendResult<String, Object>> future = kafkaTemplate.send(topic, key, event);
-            
+
             future.whenComplete((result, ex) -> {
                 if (ex != null) {
                     log.error("❌ Échec de l'envoi de l'événement sur le topic {}: {}", topic, ex.getMessage());
                 } else {
-                    log.debug("✅ Événement envoyé avec succès sur le topic {} - Partition: {}, Offset: {}", 
+                    log.debug("✅ Événement envoyé avec succès sur le topic {} - Partition: {}, Offset: {}",
                             topic,
                             result.getRecordMetadata().partition(),
                             result.getRecordMetadata().offset());

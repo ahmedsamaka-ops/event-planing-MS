@@ -5,25 +5,21 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
-/**
- * DTO pour l'historique des réservations d'un client
- */
 @Data
+@Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@Builder
 public class ReservationHistoryDTO {
-
     private UUID id;
-    private UUID eventId;
-    private String eventName;
+    private Long eventId;
+    private String eventName; // To be populated if possible, or key info
+    private Integer nombrePlaces;
+    private LocalDateTime dateReservation;
     private String status;
-    private Integer numberOfTickets;
-    private Double totalPrice;
-    private LocalDateTime reservationDate;
-    private LocalDateTime eventDate;
-    private String eventLocation;
+    private BigDecimal prixTotal;
+    private LocalDateTime createdAt;
 }

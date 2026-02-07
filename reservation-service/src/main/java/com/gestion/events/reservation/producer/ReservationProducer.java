@@ -18,6 +18,26 @@ public class ReservationProducer {
 
     public void sendReservationConfirmed(ReservationConfirmedEvent event) {
         LOGGER.info(String.format("Producing reservation confirmed -> %s", event));
-        kafkaTemplate.send("reservation-confirmed", event);
+        kafkaTemplate.send("reservations.lifecycle", event.getReservationId().toString(), event);
+    }
+
+    public void sendReservationCreated(com.gestion.events.reservation.dto.ReservationCreatedEvent event) {
+        LOGGER.info(String.format("Producing reservation created -> %s", event));
+        kafkaTemplate.send("reservations.lifecycle", event.getReservationId().toString(), event);
+    }
+
+    public void sendReservationCancelled(com.gestion.events.reservation.dto.ReservationCancelledEvent event) {
+        LOGGER.info(String.format("Producing reservation cancelled -> %s", event));
+        kafkaTemplate.send("reservations.lifecycle", event.getReservationId().toString(), event);
+    }
+
+    public void sendReservationExpired(com.gestion.events.reservation.dto.ReservationExpiredEvent event) {
+        LOGGER.info(String.format("Producing reservation expired -> %s", event));
+        kafkaTemplate.send("reservations.lifecycle", event.getReservationId().toString(), event);
+    }
+
+    public void sendReservationModified(com.gestion.events.reservation.dto.ReservationModifiedEvent event) {
+        LOGGER.info(String.format("Producing reservation modified -> %s", event));
+        kafkaTemplate.send("reservations.lifecycle", event.getReservationId().toString(), event);
     }
 }

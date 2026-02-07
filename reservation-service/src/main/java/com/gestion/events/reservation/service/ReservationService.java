@@ -15,7 +15,7 @@ public interface ReservationService {
     /**
      * Crée une nouvelle réservation.
      *
-     * @param dto DTO de création
+     * @param dto    DTO de création
      * @param userId ID de l'utilisateur
      * @return Réservation créée
      */
@@ -32,8 +32,8 @@ public interface ReservationService {
     /**
      * Met à jour une réservation.
      *
-     * @param id ID de la réservation
-     * @param dto DTO de mise à jour
+     * @param id     ID de la réservation
+     * @param dto    DTO de mise à jour
      * @param userId ID de l'utilisateur (pour vérification des droits)
      * @return Réservation mise à jour
      */
@@ -42,7 +42,7 @@ public interface ReservationService {
     /**
      * Annule une réservation.
      *
-     * @param id ID de la réservation
+     * @param id     ID de la réservation
      * @param userId ID de l'utilisateur (pour vérification des droits)
      * @param reason Raison de l'annulation
      */
@@ -59,7 +59,7 @@ public interface ReservationService {
     /**
      * Récupère toutes les réservations d'un utilisateur.
      *
-     * @param userId ID de l'utilisateur
+     * @param userId   ID de l'utilisateur
      * @param pageable Pagination
      * @return Page de réservations
      */
@@ -68,16 +68,16 @@ public interface ReservationService {
     /**
      * Récupère toutes les réservations pour un événement.
      *
-     * @param eventId ID de l'événement
+     * @param eventId  ID de l'événement
      * @param pageable Pagination
      * @return Page de réservations
      */
-    PageResponseDTO<ReservationResponseDTO> getReservationsByEventId(UUID eventId, Pageable pageable);
+    PageResponseDTO<ReservationResponseDTO> getReservationsByEventId(Long eventId, Pageable pageable);
 
     /**
      * Récupère toutes les réservations par statut.
      *
-     * @param status Statut recherché
+     * @param status   Statut recherché
      * @param pageable Pagination
      * @return Page de réservations
      */
@@ -86,14 +86,14 @@ public interface ReservationService {
     /**
      * Recherche avancée de réservations.
      *
-     * @param userId ID utilisateur (optionnel)
-     * @param eventId ID événement (optionnel)
-     * @param status Statut (optionnel)
+     * @param userId   ID utilisateur (optionnel)
+     * @param eventId  ID événement (optionnel)
+     * @param status   Statut (optionnel)
      * @param pageable Pagination
      * @return Page de réservations
      */
     PageResponseDTO<ReservationResponseDTO> searchReservations(
-            UUID userId, UUID eventId, ReservationStatus status, Pageable pageable);
+            UUID userId, Long eventId, ReservationStatus status, Pageable pageable);
 
     /**
      * Récupère les réservations expirées.
@@ -116,4 +116,20 @@ public interface ReservationService {
      * @return Réservation existante ou null
      */
     ReservationResponseDTO findByIdempotencyKey(String idempotencyKey);
+
+    /**
+     * Compte le nombre de réservations confirmées pour un événement.
+     *
+     * @param eventId ID de l'événement
+     * @return Nombre de réservations confirmées
+     */
+    long countConfirmedReservations(Long eventId);
+
+    /**
+     * Récupère les statistiques de réservation pour un événement (par jour).
+     *
+     * @param eventId ID de l'événement
+     * @return Map date -> nombre de réservations
+     */
+    java.util.Map<java.time.LocalDate, Long> getReservationStats(Long eventId);
 }

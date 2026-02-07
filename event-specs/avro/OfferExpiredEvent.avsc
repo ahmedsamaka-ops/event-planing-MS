@@ -1,0 +1,36 @@
+{
+  "namespace": "com.gestion.events.common.events",
+  "type": "record",
+  "name": "OfferExpiredEvent",
+  "doc": "Événement émis lorsqu'une offre promotionnelle expire (traité par batch job).",
+  "fields": [
+    {
+      "name": "offerId",
+      "type": "string",
+      "logicalType": "uuid",
+      "doc": "ID unique de l'offre expirée"
+    },
+    {
+      "name": "eventId",
+      "type": "string",
+      "logicalType": "uuid",
+      "doc": "ID de l'événement associé"
+    },
+    {
+      "name": "dateExpiration",
+      "type": "string",
+      "doc": "Date d'expiration de l'offre ISO-8601"
+    },
+    {
+      "name": "prixPromo",
+      "type": "double",
+      "doc": "Prix promotionnel qui était actif"
+    },
+    {
+      "name": "timestamp",
+      "type": "long",
+      "logicalType": "timestamp-millis",
+      "doc": "Date de détection de l'expiration"
+    }
+  ]
+}

@@ -24,31 +24,31 @@ public class SagaContext {
     private SagaStatus status;
     private LocalDateTime startedAt;
     private LocalDateTime completedAt;
-    
+
     // Données de la réservation
     private UUID reservationId;
     private UUID userId;
-    private UUID eventId;
+    private Long eventId;
     private Integer nombrePlaces;
-    
+
     // État des étapes
     private boolean availabilityChecked;
     private boolean seatsReserved;
     private boolean reservationCreated;
     private boolean notificationSent;
-    
+
     // Historique des étapes
     @Builder.Default
     private List<SagaStep> steps = new ArrayList<>();
-    
+
     // Erreurs éventuelles
     private String errorMessage;
     private String failedStep;
-    
+
     /**
      * Crée un nouveau contexte Saga.
      */
-    public static SagaContext create(UUID userId, UUID eventId, Integer nombrePlaces) {
+    public static SagaContext create(UUID userId, Long eventId, Integer nombrePlaces) {
         return SagaContext.builder()
                 .sagaId(UUID.randomUUID().toString())
                 .status(SagaStatus.STARTED)
@@ -59,7 +59,7 @@ public class SagaContext {
                 .steps(new ArrayList<>())
                 .build();
     }
-    
+
     /**
      * Ajoute une étape au contexte.
      */
@@ -72,7 +72,7 @@ public class SagaContext {
                 .build();
         this.steps.add(step);
     }
-    
+
     /**
      * Marque la saga comme échouée.
      */
@@ -82,7 +82,7 @@ public class SagaContext {
         this.errorMessage = errorMessage;
         addStep(step, false, errorMessage);
     }
-    
+
     /**
      * Marque la saga comme complétée.
      */
@@ -90,14 +90,14 @@ public class SagaContext {
         this.status = SagaStatus.COMPLETED;
         this.completedAt = LocalDateTime.now();
     }
-    
+
     /**
      * Vérifie si un timeout est dépassé (30 secondes par défaut).
      */
     public boolean isTimedOut() {
         return startedAt.plusSeconds(30).isBefore(LocalDateTime.now());
     }
-    
+
     /**
      * Représente une étape de la Saga.
      */

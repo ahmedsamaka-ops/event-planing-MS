@@ -18,12 +18,20 @@ public class EventConsumer {
      */
     @KafkaListener(topics = "event-created", groupId = "reservation-service-group")
     public void consume(EventCreatedEvent event) {
-        log.info("📥 Réception événement EVENT_CREATED - ID: {}, Titre: {}, Places disponibles: {}",
-                event.id(),
-                event.title(),
-                event.availableSeats());
-        
-        // Logique métier si nécessaire (ex: mise en cache locale des événements)
+        try {
+            log.info("📥 Réception événement EVENT_CREATED - ID: {}, Titre: {}, Places disponibles: {}",
+                    event.id(),
+                    event.title(),
+                    event.availableSeats());
+
+            // Logique métier si nécessaire (ex: mise en cache locale des événements)
+
+        } catch (Exception e) {
+            log.error("❌ Erreur lors du traitement de l'événement EVENT_CREATED - ID: {}, Error: {}",
+                    event.id(), e.getMessage(), e);
+            // L'erreur sera gérée par le DefaultErrorHandler (retry + DLT)
+            throw e; // Re-throw pour activer le retry mechanism
+        }
     }
 
     /**
@@ -31,8 +39,15 @@ public class EventConsumer {
      */
     @KafkaListener(topics = "availability-changed", groupId = "reservation-service-group")
     public void handleAvailabilityChanged(Object event) {
-        log.info("📥 Réception événement AVAILABILITY_CHANGED: {}", event);
-        
-        // Peut être utilisé pour mettre à jour un cache local des disponibilités
+        try {
+            log.info("📥 Réception événement AVAILABILITY_CHANGED: {}", event);
+
+            // Peut être utilisé pour mettre à jour un cache local des disponibilités
+
+        } catch (Exception e) {
+            log.error("❌ Erreur lors du traitement de AVAILABILITY_CHANGED - Event: {}, Error: {}",
+                    event, e.getMessage(), e);
+            throw e; // Re-throw pour activer le retry mechanism
+        }
     }
 }

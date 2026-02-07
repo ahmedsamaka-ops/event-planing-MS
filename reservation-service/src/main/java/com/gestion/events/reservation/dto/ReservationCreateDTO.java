@@ -7,7 +7,6 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
-import java.util.UUID;
 
 /**
  * DTO pour la création d'une nouvelle réservation.
@@ -19,7 +18,7 @@ import java.util.UUID;
 public class ReservationCreateDTO {
 
     @NotNull(message = "L'ID de l'événement est obligatoire")
-    private UUID eventId;
+    private Long eventId;
 
     @NotNull(message = "Le nombre de places est obligatoire")
     @Min(value = 1, message = "Le nombre de places minimum est 1")
@@ -33,7 +32,8 @@ public class ReservationCreateDTO {
     private String idempotencyKey;
 
     /**
-     * Prix unitaire par place (optionnel, sera récupéré de l'événement si non fourni)
+     * Prix unitaire par place (optionnel, sera récupéré de l'événement si non
+     * fourni)
      */
     @DecimalMin(value = "0.0", message = "Le prix unitaire ne peut pas être négatif")
     private BigDecimal prixUnitaire;

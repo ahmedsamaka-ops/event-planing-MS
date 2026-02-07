@@ -44,26 +44,26 @@ class CircuitBreakerTest {
     void testCircuitBreakerClosedState_SuccessfulCall() {
         // Given
         Long eventId = 1L;
-        when(reservationClient.getReservationCount(eventId)).thenReturn(10L);
+        when(reservationClient.getConfirmedReservationsCount(eventId)).thenReturn(10L);
 
         // When
-        Long result = reservationClientWrapper.getReservationCount(eventId);
+        Long result = reservationClientWrapper.getConfirmedReservationsCount(eventId);
 
         // Then
         assertEquals(10L, result);
         assertEquals(CircuitBreaker.State.CLOSED, circuitBreaker.getState());
-        verify(reservationClient, times(1)).getReservationCount(eventId);
+        verify(reservationClient, times(1)).getConfirmedReservationsCount(eventId);
     }
 
     @Test
     void testCircuitBreakerFallback_OnException() {
         // Given
         Long eventId = 1L;
-        when(reservationClient.getReservationCount(eventId))
+        when(reservationClient.getConfirmedReservationsCount(eventId))
                 .thenThrow(FeignException.ServiceUnavailable.class);
 
         // When
-        Long result = reservationClientWrapper.getReservationCount(eventId);
+        Long result = reservationClientWrapper.getConfirmedReservationsCount(eventId);
 
         // Then - Fallback should return 0L
         assertEquals(0L, result);
@@ -73,38 +73,37 @@ class CircuitBreakerTest {
     void testCircuitBreakerOpensAfterFailureThreshold() {
         // Given
         Long eventId = 1L;
-        when(reservationClient.getReservationCount(eventId))
+        when(reservationClient.getConfirmedReservationsCount(eventId))
                 .thenThrow(FeignException.ServiceUnavailable.class);
 
         // When - Trigger multiple failures to open circuit breaker
         // Configuration has minimum-number-of-calls: 10 and failure-rate-threshold: 50
         for (int i = 0; i < 10; i++) {
-            reservationClientWrapper.getReservationCount(eventId);
+            reservationClientWrapper.getConfirmedReservationsCount(eventId);
         }
 
         // Then - Circuit should be OPEN after failures
         assertTrue(
-            circuitBreaker.getState() == CircuitBreaker.State.OPEN ||
-            circuitBreaker.getState() == CircuitBreaker.State.HALF_OPEN,
-            "Circuit breaker should be OPEN or HALF_OPEN after multiple failures"
-        );
+                circuitBreaker.getState() == CircuitBreaker.State.OPEN ||
+                        circuitBreaker.getState() == CircuitBreaker.State.HALF_OPEN,
+                "Circuit breaker should be OPEN or HALF_OPEN after multiple failures");
     }
 
     @Test
     void testRetryMechanism() {
         // Given
         Long eventId = 1L;
-        when(reservationClient.getReservationCount(eventId))
+        when(reservationClient.getConfirmedReservationsCount(eventId))
                 .thenThrow(FeignException.ServiceUnavailable.class)
                 .thenThrow(FeignException.ServiceUnavailable.class)
                 .thenReturn(5L); // Success on third attempt
 
         // When
-        Long result = reservationClientWrapper.getReservationCount(eventId);
+        Long result = reservationClientWrapper.getConfirmedReservationsCount(eventId);
 
         // Then - Should retry and eventually succeed
         assertEquals(5L, result);
-        verify(reservationClient, times(3)).getReservationCount(eventId);
+        verify(reservationClient, times(3)).getConfirmedReservationsCount(eventId);
     }
 
     @Test
@@ -126,13 +125,13 @@ class CircuitBreakerTest {
     void testCircuitBreakerMetricsAvailable() {
         // When
         Long eventId = 1L;
-        when(reservationClient.getReservationCount(eventId)).thenReturn(10L);
-        reservationClientWrapper.getReservationCount(eventId);
+        when(reservationClient.getConfirmedReservationsCount(eventId)).thenReturn(10L);
+        reservationClientWrapper.getConfirmedReservationsCount(eventId);
 
         // Then - Metrics should be available
         CircuitBreaker.Metrics metrics = circuitBreaker.getMetrics();
         assertNotNull(metrics);
-        assertTrue(metrics.getNumberOfSuccessfulCalls() > 0 || 
-                   metrics.getNumberOfFailedCalls() >= 0);
+        assertTrue(metrics.getNumberOfSuccessfulCalls() > 0 ||
+                metrics.getNumberOfFailedCalls() >= 0);
     }
 }

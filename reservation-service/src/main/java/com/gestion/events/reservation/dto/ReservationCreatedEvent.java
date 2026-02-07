@@ -20,14 +20,14 @@ public class ReservationCreatedEvent {
 
     private UUID reservationId;
     private UUID userId;
-    private UUID eventId;
+    private Long eventId;
     private Integer nombrePlaces;
     private BigDecimal prixTotal;
     private String status;
     private LocalDateTime dateReservation;
     private LocalDateTime timestamp;
     private String eventType;
-    
+
     public static ReservationCreatedEvent from(ReservationResponseDTO reservation) {
         return ReservationCreatedEvent.builder()
                 .reservationId(reservation.getId())

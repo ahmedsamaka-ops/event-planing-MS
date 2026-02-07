@@ -19,16 +19,16 @@ public class ReservationCancelledEvent {
 
     private UUID reservationId;
     private UUID userId;
-    private UUID eventId;
+    private Long eventId;
     private Integer nombrePlacesLiberees;
     private String reason;
     private LocalDateTime timestamp;
     private String eventType;
-    
+
     public static ReservationCancelledEvent create(
             UUID reservationId,
             UUID userId,
-            UUID eventId,
+            Long eventId,
             Integer nombrePlacesLiberees,
             String reason) {
         return ReservationCancelledEvent.builder()

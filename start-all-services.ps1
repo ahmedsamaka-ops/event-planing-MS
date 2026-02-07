@@ -1,83 +1,132 @@
-# Script to start all microservices in separate PowerShell windows
-# This script starts services in the correct order and waits for them to be ready
+# ============================================================================
+# Start All Microservices Script
+# ============================================================================
+# This script starts all microservices in the correct order using Maven wrapper
+# Each service runs in a separate PowerShell window
 
-$JAVA_HOME = "C:\Program Files\Java\jdk-22"
-$WorkspaceRoot = $PSScriptRoot
-
-Write-Host "=== Starting All Microservices ===" -ForegroundColor Cyan
-Write-Host "Using JAVA_HOME: $JAVA_HOME" -ForegroundColor Yellow
+Write-Host "========================================" -ForegroundColor Cyan
+Write-Host "Starting Event Management System" -ForegroundColor Cyan
+Write-Host "========================================" -ForegroundColor Cyan
 Write-Host ""
 
-# Function to start a service in a new window
-function Start-Service {
-    param(
-        [string]$ServiceName,
-        [string]$ServicePath,
-        [int]$Port,
-        [string]$ExtraArgs = ""
-    )
+# Set JAVA_HOME to Java 22
+$javaPath = (Get-Command java).Source
+$javaHome = Split-Path (Split-Path $javaPath -Parent) -Parent
+$env:JAVA_HOME = $javaHome
+Write-Host "JAVA_HOME set to: $env:JAVA_HOME" -ForegroundColor Green
+Write-Host ""
+
+# Get the root directory
+$rootDir = $PSScriptRoot
+
+# Check and Start Infrastructure
+$infraScript = Join-Path $rootDir "start-infra.ps1"
+if (Test-Path $infraScript) {
+    Write-Host "Checking infrastructure..." -ForegroundColor Cyan
+    # Check if postgres AND loki are running
+    $postgresRunning = docker ps --format "{{.Names}}" | Select-String "postgres-gestion-events"
+    $lokiRunning = docker ps --format "{{.Names}}" | Select-String "loki"
     
-    Write-Host "Starting $ServiceName on port $Port..." -ForegroundColor Green
-    
-    if ($ExtraArgs) {
-        $scriptBlock = @"
-`$env:JAVA_HOME = '$JAVA_HOME'
-Set-Location '$WorkspaceRoot'
-Write-Host '=== Starting $ServiceName ===' -ForegroundColor Cyan
-.\mvnw spring-boot:run -pl $ServiceName $ExtraArgs
-"@
-    } else {
-        $scriptBlock = @"
-`$env:JAVA_HOME = '$JAVA_HOME'
-Set-Location '$WorkspaceRoot'
-Write-Host '=== Starting $ServiceName ===' -ForegroundColor Cyan
-.\mvnw spring-boot:run -pl $ServiceName
-"@
+    if (-not $postgresRunning -or -not $lokiRunning) {
+        Write-Host "Infrastructure (Postgres or Loki) not running. Starting..." -ForegroundColor Yellow
+        Invoke-Expression "& '$infraScript'"
+        if ($LASTEXITCODE -ne 0) {
+            Write-Host "❌ Failed to start infrastructure. Exiting." -ForegroundColor Red
+            exit $LASTEXITCODE
+        }
     }
-    
-    Start-Process powershell -ArgumentList "-NoExit", "-Command", $scriptBlock
-    Start-Sleep -Seconds 2
+    else {
+        Write-Host "✅ Infrastructure is already running." -ForegroundColor Green
+    }
+}
+else {
+    Write-Host "⚠️ start-infra.ps1 not found. Ensure database is running manually." -ForegroundColor Yellow
 }
 
-# Start services in order
-Write-Host "1. Starting Discovery Server (Eureka)..." -ForegroundColor Cyan
-Start-Service -ServiceName "discovery-server" -ServicePath "$WorkspaceRoot\discovery-server" -Port 8761
-
-Write-Host "   Waiting 30 seconds for Eureka to start..." -ForegroundColor Yellow
-Start-Sleep -Seconds 30
-
-Write-Host "`n2. Starting API Gateway..." -ForegroundColor Cyan
-Start-Service -ServiceName "api-gateway" -ServicePath "$WorkspaceRoot\api-gateway" -Port 8080
-
-Write-Host "`n3. Starting Auth Service..." -ForegroundColor Cyan
-Start-Service -ServiceName "auth-service" -ServicePath "$WorkspaceRoot\auth-service" -Port 8085
-
-Write-Host "   Waiting 20 seconds for core services..." -ForegroundColor Yellow
-Start-Sleep -Seconds 20
-
-Write-Host "`n4. Starting Event Service..." -ForegroundColor Cyan
-Start-Service -ServiceName "event-service" -ServicePath "$WorkspaceRoot\event-service" -Port 8082
-
-Write-Host "`n5. Starting Reservation Service..." -ForegroundColor Cyan
-Start-Service -ServiceName "reservation-service" -ServicePath "$WorkspaceRoot\reservation-service" -Port 8083
-
-Write-Host "`n6. Starting Client Service..." -ForegroundColor Cyan
-Start-Service -ServiceName "client-service" -ServicePath "$WorkspaceRoot\client-service" -Port 8084
-
-Write-Host "`n=== All services are starting ===" -ForegroundColor Green
-Write-Host "Services will be available at:" -ForegroundColor Yellow
-Write-Host "  - Discovery Server: http://localhost:8761" -ForegroundColor White
-Write-Host "  - API Gateway:      http://localhost:8080" -ForegroundColor White
-Write-Host "  - Auth Service:     http://localhost:8085" -ForegroundColor White
-Write-Host "  - Event Service:    http://localhost:8082" -ForegroundColor White
-Write-Host "  - Reservation Svc:  http://localhost:8083" -ForegroundColor White
-Write-Host "  - Client Service:   http://localhost:8084" -ForegroundColor White
 Write-Host ""
-Write-Host "Waiting 45 seconds for all services to complete startup..." -ForegroundColor Yellow
-Start-Sleep -Seconds 45
 
-Write-Host "`n=== All services should be ready! ===" -ForegroundColor Green
-Write-Host "You can now run: .\test-auth.ps1" -ForegroundColor Cyan
+# Define services in startup order
+$services = @(
+    @{Name = "Discovery Server"; Path = "discovery-server"; Port = 8761; Color = "Green" },
+    @{Name = "Auth Service"; Path = "auth-service"; Port = 8081; Color = "Blue" },
+    @{Name = "Client Service"; Path = "client-service"; Port = 8084; Color = "Magenta" },
+    @{Name = "Event Service"; Path = "event-service"; Port = 8082; Color = "Yellow" },
+    @{Name = "Reservation Service"; Path = "reservation-service"; Port = 8083; Color = "Cyan" },
+    @{Name = "API Gateway"; Path = "api-gateway"; Port = 8080; Color = "Red" }
+)
+
+# Function to check if Maven wrapper exists
+function Test-MavenWrapper {
+    param($servicePath)
+    $mvnwCmd = Join-Path $servicePath "mvnw.cmd"
+    return Test-Path $mvnwCmd
+}
+
+# Function to start a service
+function Start-Service {
+    param(
+        [string]$serviceName,
+        [string]$servicePath,
+        [int]$port,
+        [string]$color
+    )
+    
+    $fullPath = Join-Path $rootDir $servicePath
+    
+    if (-not (Test-Path $fullPath)) {
+        Write-Host "❌ Service directory not found: $servicePath" -ForegroundColor Red
+        return $false
+    }
+    
+    if (-not (Test-MavenWrapper $fullPath)) {
+        Write-Host "❌ Maven wrapper not found in: $servicePath" -ForegroundColor Red
+        return $false
+    }
+    
+    Write-Host "Starting $serviceName on port $port..." -ForegroundColor $color
+    
+    # Start service in new window
+    $command = "cd '$fullPath'; .\mvnw.cmd spring-boot:run"
+    Start-Process powershell -ArgumentList "-NoExit", "-Command", $command -WindowStyle Normal
+    
+    return $true
+}
+
+# Start services with delays
+foreach ($service in $services) {
+    $started = Start-Service -serviceName $service.Name -servicePath $service.Path -port $service.Port -color $service.Color
+    
+    if ($started) {
+        Write-Host "$($service.Name) started successfully" -ForegroundColor Green
+        
+        # Wait longer for Discovery Server to fully start
+        if ($service.Name -eq "Discovery Server") {
+            Write-Host "Waiting 30 seconds for Discovery Server to initialize..." -ForegroundColor Yellow
+            Start-Sleep -Seconds 30
+        }
+        else {
+            Write-Host "Waiting 10 seconds before starting next service..." -ForegroundColor Yellow
+            Start-Sleep -Seconds 10
+        }
+    }
+    else {
+        Write-Host "❌ Failed to start $($service.Name)" -ForegroundColor Red
+    }
+    
+    Write-Host ""
+}
+
+Write-Host "========================================" -ForegroundColor Cyan
+Write-Host "All services started!" -ForegroundColor Green
+Write-Host "========================================" -ForegroundColor Cyan
 Write-Host ""
-Write-Host "Press any key to exit this script (services will keep running)..."
+Write-Host "Service URLs:" -ForegroundColor Cyan
+Write-Host "  Discovery Server: http://localhost:8761" -ForegroundColor White
+Write-Host "  API Gateway:      http://localhost:8080" -ForegroundColor White
+Write-Host "  Auth Service:     http://localhost:8081" -ForegroundColor White
+Write-Host "  Event Service:    http://localhost:8082" -ForegroundColor White
+Write-Host "  Reservation:      http://localhost:8083" -ForegroundColor White
+Write-Host "  Client Service:   http://localhost:8084" -ForegroundColor White
+Write-Host ""
+Write-Host "Press any key to exit this window..." -ForegroundColor Yellow
 $null = $Host.UI.RawUI.ReadKey("NoEcho,IncludeKeyDown")

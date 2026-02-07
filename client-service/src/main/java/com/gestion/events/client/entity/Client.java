@@ -9,6 +9,8 @@ import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -58,6 +60,16 @@ public class Client {
     @Builder.Default
     private Boolean active = true;
 
+    /**
+     * Liste des réservations du client
+     * Note: En architecture microservices, cette relation est principalement
+     * pour la cohérence du modèle de données. La communication inter-services
+     * se fait via Kafka pour éviter le couplage fort.
+     */
+    @OneToMany(mappedBy = "client", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+    @Builder.Default
+    private List<Reservation> reservations = new ArrayList<>();
+
     @CreationTimestamp
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;
@@ -71,5 +83,23 @@ public class Client {
      */
     public String getFullName() {
         return firstName + " " + lastName;
+    }
+
+    /**
+     * Ajoute une réservation à la liste des réservations du client
+     * Maintient la cohérence bidirectionnelle de la relation
+     */
+    public void addReservation(Reservation reservation) {
+        reservations.add(reservation);
+        reservation.setClient(this);
+    }
+
+    /**
+     * Retire une réservation de la liste des réservations du client
+     * Maintient la cohérence bidirectionnelle de la relation
+     */
+    public void removeReservation(Reservation reservation) {
+        reservations.remove(reservation);
+        reservation.setClient(null);
     }
 }

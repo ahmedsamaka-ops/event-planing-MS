@@ -21,25 +21,25 @@ public class ReservationResponseDTO {
 
     private UUID id;
     private UUID userId;
-    private UUID eventId;
+    private Long eventId;
     private Integer nombrePlaces;
     private LocalDateTime dateReservation;
     private ReservationStatus status;
     private BigDecimal prixTotal;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
-    
+
     /**
      * Informations supplémentaires sur l'événement (chargées lors de la réponse)
      */
     private String eventTitle;
     private LocalDateTime eventDate;
-    
+
     /**
      * Indique si la réservation peut encore être modifiée
      */
     private boolean modifiable;
-    
+
     /**
      * Indique si la réservation peut être annulée
      */

@@ -7,10 +7,10 @@ import org.springframework.boot.actuate.health.HealthIndicator;
 import org.springframework.cloud.client.discovery.DiscoveryClient;
 import org.springframework.stereotype.Component;
 
-@Component
+@Component("customEurekaHealthIndicator")
 @Slf4j
 @RequiredArgsConstructor
-public class EurekaHealthIndicator implements HealthIndicator {
+public class CustomEurekaHealthIndicator implements HealthIndicator {
 
     private final DiscoveryClient discoveryClient;
 
@@ -18,7 +18,7 @@ public class EurekaHealthIndicator implements HealthIndicator {
     public Health health() {
         try {
             var services = discoveryClient.getServices();
-            
+
             return Health.up()
                     .withDetail("eureka", "Connected")
                     .withDetail("registered-services", services.size())

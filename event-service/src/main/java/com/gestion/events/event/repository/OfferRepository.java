@@ -9,7 +9,7 @@ import java.util.List;
 
 @Repository
 public interface OfferRepository extends JpaRepository<Offer, Long> {
-    List<Offer> findByEventId(Long eventId); // Alias for convenience if needed, or remove if unused
+
     List<Offer> findByIdEvent(Long idEvent);
     List<Offer> findByDateExpirationBefore(LocalDateTime date);
 }

@@ -9,8 +9,6 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
 
-import java.util.UUID;
-
 /**
  * Client pour communiquer avec le Service Event.
  * Gère les appels HTTP vers le service d'événements.
@@ -36,18 +34,18 @@ public class EventServiceClient {
      * @return Informations de l'événement
      * @throws EventServiceUnavailableException si le service n'est pas disponible
      */
-    public EventInfoDTO getEventInfo(UUID eventId) {
+    public EventInfoDTO getEventInfo(Long eventId) {
         try {
             String url = eventServiceUrl + "/api/events/" + eventId;
             log.debug("Appel au service event: {}", url);
-            
+
             ResponseEntity<EventInfoDTO> response = restTemplate.getForEntity(url, EventInfoDTO.class);
-            
+
             if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
                 log.debug("Événement trouvé: {}", response.getBody().getTitle());
                 return response.getBody();
             }
-            
+
             throw new EventServiceUnavailableException("Événement non trouvé: " + eventId);
         } catch (RestClientException ex) {
             log.error("Erreur lors de l'appel au service event: {}", ex.getMessage());
@@ -59,11 +57,11 @@ public class EventServiceClient {
     /**
      * Vérifie la disponibilité des places pour un événement.
      *
-     * @param eventId ID de l'événement
+     * @param eventId        ID de l'événement
      * @param requestedSeats Nombre de places demandées
      * @return true si les places sont disponibles
      */
-    public boolean checkAvailability(UUID eventId, int requestedSeats) {
+    public boolean checkAvailability(Long eventId, int requestedSeats) {
         try {
             EventInfoDTO event = getEventInfo(eventId);
             return event.getAvailableSeats() != null && event.getAvailableSeats() >= requestedSeats;
@@ -77,16 +75,16 @@ public class EventServiceClient {
      * Réserve des places pour un événement (déduction des places disponibles).
      *
      * @param eventId ID de l'événement
-     * @param seats Nombre de places à réserver
+     * @param seats   Nombre de places à réserver
      * @return true si la réservation a réussi
      */
-    public boolean reserveSeats(UUID eventId, int seats) {
+    public boolean reserveSeats(Long eventId, int seats) {
         try {
             String url = eventServiceUrl + "/api/events/" + eventId + "/reserve?seats=" + seats;
             log.info("Réservation de {} places pour l'événement {}", seats, eventId);
-            
+
             ResponseEntity<Void> response = restTemplate.postForEntity(url, null, Void.class);
-            
+
             boolean success = response.getStatusCode().is2xxSuccessful();
             if (success) {
                 log.info("Places réservées avec succès pour l'événement {}", eventId);
@@ -103,16 +101,16 @@ public class EventServiceClient {
      * Libère des places pour un événement (annulation/expiration).
      *
      * @param eventId ID de l'événement
-     * @param seats Nombre de places à libérer
+     * @param seats   Nombre de places à libérer
      * @return true si la libération a réussi
      */
-    public boolean releaseSeats(UUID eventId, int seats) {
+    public boolean releaseSeats(Long eventId, int seats) {
         try {
             String url = eventServiceUrl + "/api/events/" + eventId + "/release?seats=" + seats;
             log.info("Libération de {} places pour l'événement {}", seats, eventId);
-            
+
             ResponseEntity<Void> response = restTemplate.postForEntity(url, null, Void.class);
-            
+
             boolean success = response.getStatusCode().is2xxSuccessful();
             if (success) {
                 log.info("Places libérées avec succès pour l'événement {}", eventId);

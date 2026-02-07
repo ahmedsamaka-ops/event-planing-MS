@@ -136,17 +136,70 @@ Nous utilisons une stratégie de topics par domaine métier (DDD).
 }
 ```
 
+### 3.7. OfferExpiredEvent
+*Publié par `Event Service` (batch job) lorsqu'une offre promotionnelle expire.*
+
+*   **Topic**: `offers.lifecycle`
+*   **Key**: `eventId` (UUID)
+*   **Trigger**: Batch job détectant les offres expirées.
+
+```json
+{
+  "offerId": "offer-uuid-xxxx",
+  "eventId": "event-uuid-yyyy",
+  "dateExpiration": "2026-05-30T23:59:59Z",
+  "prixPromo": 45.00,
+  "timestamp": 1770000000600
+}
+```
+
+### 3.8. ReservationExpiredEvent
+*Publié par `Reservation Service` (batch job) lorsqu'une réservation PENDING expire sans paiement.*
+
+*   **Topic**: `reservations.lifecycle`
+*   **Key**: `reservationId` (UUID)
+*   **Trigger**: Batch job détectant les réservations expirées (timeout paiement).
+
+```json
+{
+  "reservationId": "res-uuid-dddd",
+  "userId": "user-uuid-eeee",
+  "eventId": "event-uuid-ffff",
+  "nombrePlaces": 2,
+  "dateCreation": "2026-01-29T10:00:00Z",
+  "timestamp": 1770000000700
+}
+```
+
+### 3.9. ReservationModifiedEvent
+*Publié par `Reservation Service` lorsqu'une réservation est modifiée (changement de places, upgrade, etc.).*
+
+*   **Topic**: `reservations.lifecycle`
+*   **Key**: `reservationId` (UUID)
+*   **Trigger**: PUT `/api/reservations/{id}`.
+
+```json
+{
+  "reservationId": "res-uuid-gggg",
+  "userId": "user-uuid-hhhh",
+  "eventId": "event-uuid-iiii",
+  "ancienNombrePlaces": 2,
+  "nouveauNombrePlaces": 4,
+  "ancienMontant": 200.00,
+  "nouveauMontant": 400.00,
+  "timestamp": 1770000000800
+}
+```
+
 ---
 
 ## 4. Matrice Producer / Consumer
 
 | Microservice | Produces (Output) | Consumes (Input) | Action |
 | :--- | :--- | :--- | :--- |
-| **Event Service** | `EventCreatedEvent` | `ReservationConfirmedEvent`<br>`ReservationCancelledEvent` | Met à jour les statistiques (places vendues, revenus) |
-| **Event Service** | `OfferPublishedEvent` | - | - |
-| **Reservation Service** | `ReservationCreatedEvent`<br>`ReservationConfirmedEvent`<br>`ReservationCancelledEvent` | `AvailabilityChangedEvent` | Vérifie disponibilité avant de confirmer (Pattern Saga distribuée) |
-| **Client Service** | - | `OfferPublishedEvent`<br>`ReservationConfirmedEvent` | Envoie notifications (Email/Push) aux utilisateurs "abonnés" |
-| **Client Service** | - | `ReservationCancelledEvent` | Envoie confirmation annulation |
+| **Event Service** | `EventCreatedEvent`<br>`OfferPublishedEvent`<br>`OfferExpiredEvent`<br>`AvailabilityChangedEvent` | `ReservationConfirmedEvent`<br>`ReservationCancelledEvent` | Met à jour les statistiques (places vendues, revenus) |
+| **Reservation Service** | `ReservationCreatedEvent`<br>`ReservationConfirmedEvent`<br>`ReservationCancelledEvent`<br>`ReservationExpiredEvent`<br>`ReservationModifiedEvent` | `AvailabilityChangedEvent` | Vérifie disponibilité avant de confirmer (Pattern Saga distribuée) |
+| **Client Service** | - | `OfferPublishedEvent`<br>`ReservationConfirmedEvent`<br>`ReservationCancelledEvent` | Envoie notifications (Email/Push) aux utilisateurs "abonnés" |
 
 ---
 

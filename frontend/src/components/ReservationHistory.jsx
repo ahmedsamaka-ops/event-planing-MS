@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import ReservationService from '../services/reservation.service';
+import EventService from '../services/event.service';
 import PdfService from '../services/pdf.service';
 
 const ReservationHistory = () => {
@@ -13,8 +14,22 @@ const ReservationHistory = () => {
     const fetchReservations = async () => {
         try {
             const data = await ReservationService.getMyReservations();
-            // Assuming API returns { content: [...] } for pagination or just [...]
-            setReservations(data.content || []);
+            const reservationsList = data.content || data || [];
+
+            // Fetch event details for each reservation
+            const enrichedReservations = await Promise.all(
+                reservationsList.map(async (res) => {
+                    try {
+                        const event = await EventService.getEvent(res.eventId);
+                        return { ...res, eventTitle: event.titre, eventDate: event.dateDebut };
+                    } catch (error) {
+                        console.error(`Failed to fetch event ${res.eventId}`, error);
+                        return { ...res, eventTitle: `Event #${res.eventId}` };
+                    }
+                })
+            );
+
+            setReservations(enrichedReservations);
         } catch (error) {
             console.error("Failed to fetch reservations", error);
         } finally {
@@ -95,8 +110,7 @@ const ReservationHistory = () => {
                                         {new Date(res.createdAt).toLocaleDateString()}
                                     </td>
                                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                                        {/* Assuming eventId or eventName is available. If only eventId, might need to fetch event name or adjust DTO */}
-                                        Event #{res.eventId}
+                                        {res.eventTitle || `Event #${res.eventId}`}
                                     </td>
                                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                                         {res.nombrePlaces}

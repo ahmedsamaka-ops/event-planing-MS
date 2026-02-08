@@ -31,6 +31,7 @@ public class AuthService {
     private final CustomUserDetailsService userDetailsService;
     private final AuthenticationManager authenticationManager;
     private final AuthMetrics authMetrics;
+    private final com.gestion.events.auth.producer.AuthProducer authProducer;
     private final UserRepository userRepository; // Kept for findByUsername in login
 
     public AuthService(
@@ -40,7 +41,8 @@ public class AuthService {
             CustomUserDetailsService userDetailsService,
             AuthenticationManager authenticationManager,
             AuthMetrics authMetrics,
-            UserRepository userRepository) {
+            UserRepository userRepository,
+            com.gestion.events.auth.producer.AuthProducer authProducer) {
         this.userService = userService;
         this.jwtService = jwtService;
         this.refreshTokenService = refreshTokenService;
@@ -48,6 +50,7 @@ public class AuthService {
         this.authenticationManager = authenticationManager;
         this.authMetrics = authMetrics;
         this.userRepository = userRepository;
+        this.authProducer = authProducer;
     }
 
     @Observed(name = "auth.register", contextualName = "user-registration")
@@ -58,6 +61,14 @@ public class AuthService {
         User savedUser = userService.createUser(request);
 
         authMetrics.incrementRegistrations();
+
+        // Publish UserRegisteredEvent
+        authProducer.sendUserRegistered(new UserRegisteredEvent(
+                savedUser.getId(),
+                savedUser.getUsername(),
+                savedUser.getEmail(),
+                savedUser.getFirstName(),
+                savedUser.getLastName()));
 
         // Generate tokens
         UserDetails userDetails = userDetailsService.loadUserByUsername(savedUser.getUsername());

@@ -1,10 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
-import AuthService from '../services/auth.service';
+import ClientService from '../services/client.service';
 
 const UserProfile = () => {
     const { user } = useSelector(state => state.auth);
     const [isEditing, setIsEditing] = useState(false);
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState(null);
+    const [success, setSuccess] = useState(false);
     const [formData, setFormData] = useState({
         firstName: '',
         lastName: '',
@@ -23,13 +26,32 @@ const UserProfile = () => {
 
     const handleChange = (e) => {
         setFormData({ ...formData, [e.target.name]: e.target.value });
+        setError(null);
+        setSuccess(false);
     };
 
-    const handleSubmit = (e) => {
+    const handleSubmit = async (e) => {
         e.preventDefault();
-        // Simulate update
-        alert("Profil mis à jour (simulation)");
-        setIsEditing(false);
+        setLoading(true);
+        setError(null);
+        setSuccess(false);
+
+        try {
+            await ClientService.updateProfile({
+                nom: formData.lastName,
+                prenom: formData.firstName
+            });
+            setSuccess(true);
+            setIsEditing(false);
+
+            // Auto-hide success message after 3 seconds
+            setTimeout(() => setSuccess(false), 3000);
+        } catch (err) {
+            console.error("Erreur mise à jour profil:", err);
+            setError(err.response?.data?.message || "Erreur lors de la mise à jour du profil.");
+        } finally {
+            setLoading(false);
+        }
     };
 
     return (
@@ -45,6 +67,18 @@ const UserProfile = () => {
                     </button>
                 )}
             </div>
+
+            {success && (
+                <div className="mb-4 p-3 bg-green-100 border border-green-200 text-green-700 rounded">
+                    Profil mis à jour avec succès!
+                </div>
+            )}
+
+            {error && (
+                <div className="mb-4 p-3 bg-red-100 border border-red-200 text-red-700 rounded">
+                    {error}
+                </div>
+            )}
 
             <form onSubmit={handleSubmit} className="space-y-4 max-w-md">
                 <div>
@@ -75,7 +109,7 @@ const UserProfile = () => {
                         type="email"
                         name="email"
                         value={formData.email}
-                        disabled={true} // Email usually not editable directly
+                        disabled={true}
                         className="mt-1 block w-full rounded-md border-gray-300 shadow-sm disabled:bg-gray-100 p-2 border text-gray-500"
                     />
                 </div>
@@ -84,13 +118,19 @@ const UserProfile = () => {
                     <div className="flex space-x-3 pt-4">
                         <button
                             type="submit"
-                            className="bg-indigo-600 text-white px-4 py-2 rounded hover:bg-indigo-700"
+                            disabled={loading}
+                            className={`bg-indigo-600 text-white px-4 py-2 rounded hover:bg-indigo-700 ${loading ? 'opacity-50 cursor-not-allowed' : ''}`}
                         >
-                            Enregistrer
+                            {loading ? 'Enregistrement...' : 'Enregistrer'}
                         </button>
                         <button
                             type="button"
-                            onClick={() => setIsEditing(false)}
+                            onClick={() => {
+                                setIsEditing(false);
+                                setError(null);
+                                setSuccess(false);
+                            }}
+                            disabled={loading}
                             className="bg-gray-200 text-gray-800 px-4 py-2 rounded hover:bg-gray-300"
                         >
                             Annuler

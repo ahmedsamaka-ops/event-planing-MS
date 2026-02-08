@@ -3,6 +3,7 @@ import EventManagement from './EventManagement';
 import EventStats from './EventStats';
 import PromotionManagement from './PromotionManagement';
 import ManagerCalendar from './ManagerCalendar';
+import ManagerNotifications from './ManagerNotifications';
 
 const ManagerDashboard = () => {
     const [activeTab, setActiveTab] = useState('overview');
@@ -36,6 +37,12 @@ const ManagerDashboard = () => {
                 >
                     Calendrier
                 </button>
+                <button
+                    className={`py-2 px-4 font-medium transition-colors ${activeTab === 'notifications' ? 'border-b-2 border-indigo-600 text-indigo-600' : 'text-gray-500 hover:text-gray-700'}`}
+                    onClick={() => setActiveTab('notifications')}
+                >
+                    Notifications
+                </button>
             </div>
 
             <div className="bg-white rounded-lg shadow p-6">
@@ -43,6 +50,7 @@ const ManagerDashboard = () => {
                 {activeTab === 'events' && <EventManagement />}
                 {activeTab === 'promotions' && <PromotionManagement />}
                 {activeTab === 'calendar' && <ManagerCalendar />}
+                {activeTab === 'notifications' && <ManagerNotifications />}
             </div>
         </div>
     );

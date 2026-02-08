@@ -87,7 +87,7 @@ class UserControllerTest {
 
         var response = userController.getCurrentProfile(authentication);
 
-        assert response.getStatusCode().is200();
+        assert response.getStatusCode().value() == 200;
         assert response.getBody().getUsername().equals("testuser");
     }
 
@@ -106,7 +106,7 @@ class UserControllerTest {
 
         var response = userController.updateProfile(updateDTO, authentication);
 
-        assert response.getStatusCode().is200();
+        assert response.getStatusCode().value() == 200;
         assert response.getBody().getFirstName().equals("Updated");
     }
 }

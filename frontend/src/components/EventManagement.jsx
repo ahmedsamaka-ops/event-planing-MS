@@ -21,17 +21,23 @@ const EventManagement = () => {
     }, []);
 
     const fetchEvents = async () => {
-        // In real app, fetch only manager's events
-        const data = await EventService.getAllEvents(0, 100);
-        setEvents(data.content || []);
+        try {
+            const data = await EventService.getAllEvents(0, 100);
+            setEvents(data.content || []);
+        } catch (error) {
+            console.error("Failed to fetch events", error);
+        }
     };
 
     const handleDelete = async (id) => {
         if (window.confirm("Supprimer cet événement ?")) {
-            // Mock delete or implement API call
-            // await EventService.deleteEvent(id);
-            setEvents(events.filter(e => e.id !== id));
-            alert("Événement supprimé (simulation pour frontend)");
+            try {
+                await EventService.deleteEvent(id);
+                setEvents(events.filter(e => e.id !== id));
+            } catch (error) {
+                console.error("Failed to delete event", error);
+                alert("Erreur lors de la suppression de l'événement.");
+            }
         }
     };
 
@@ -40,8 +46,8 @@ const EventManagement = () => {
         setFormData({
             titre: event.titre,
             description: event.description || '',
-            dateDebut: event.dateDebut, // Needs formatting for input datetime-local
-            dateFin: event.dateFin || '',
+            dateDebut: event.dateDebut ? event.dateDebut.substring(0, 16) : '',
+            dateFin: event.dateFin ? event.dateFin.substring(0, 16) : '',
             lieu: event.lieu,
             categorie: event.categorie,
             prix: event.prix || 0,
@@ -67,15 +73,18 @@ const EventManagement = () => {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
-        if (currentEvent) {
-            // Update logic
-            alert("Mise à jour simulée");
-        } else {
-            // Create logic
-            alert("Création simulée");
+        try {
+            if (currentEvent) {
+                await EventService.updateEvent(currentEvent.id, formData);
+            } else {
+                await EventService.createEvent(formData);
+            }
+            setIsEditing(false);
+            fetchEvents();
+        } catch (error) {
+            console.error("Failed to save event", error);
+            alert("Erreur lors de l'enregistrement de l'événement.");
         }
-        setIsEditing(false);
-        fetchEvents();
     };
 
     const handleChange = (e) => {
@@ -124,7 +133,18 @@ const EventManagement = () => {
                             <label className="block text-sm font-medium text-gray-700">Places</label>
                             <input type="number" name="placesDisponibles" value={formData.placesDisponibles} onChange={handleChange} className="w-full p-2 border rounded" min="1" />
                         </div>
-                        {/* Date handling to be refined */}
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700">Date Début</label>
+                            <input type="datetime-local" name="dateDebut" value={formData.dateDebut} onChange={handleChange} className="w-full p-2 border rounded" required />
+                        </div>
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700">Date Fin</label>
+                            <input type="datetime-local" name="dateFin" value={formData.dateFin} onChange={handleChange} className="w-full p-2 border rounded" />
+                        </div>
+                    </div>
+                    <div>
+                        <label className="block text-sm font-medium text-gray-700">Description</label>
+                        <textarea name="description" value={formData.description} onChange={handleChange} className="w-full p-2 border rounded" rows="3"></textarea>
                     </div>
                     <div className="mt-4 flex justify-end space-x-2">
                         <button type="button" onClick={() => setIsEditing(false)} className="px-4 py-2 bg-gray-300 rounded hover:bg-gray-400">Annuler</button>

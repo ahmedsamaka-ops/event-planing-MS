@@ -10,12 +10,18 @@ const EventsPage = () => {
     const [filters, setFilters] = useState({});
     const [page, setPage] = useState(0);
     const [totalPages, setTotalPages] = useState(0);
+    const [sortBy, setSortBy] = useState('dateDebut');
+    const [sortDirection, setSortDirection] = useState('asc');
+    const [viewMode, setViewMode] = useState('grid'); // 'grid' or 'list'
 
     const fetchEvents = useCallback(async () => {
         setLoading(true);
         setError(null);
         try {
-            const response = await EventService.searchEvents(filters, page);
+            const response = await EventService.searchEvents(
+                { ...filters, sortBy, sortDirection },
+                page
+            );
             setEvents(response.content);
             setTotalPages(response.totalPages);
         } catch (err) {
@@ -24,7 +30,7 @@ const EventsPage = () => {
         } finally {
             setLoading(false);
         }
-    }, [filters, page]);
+    }, [filters, page, sortBy, sortDirection]);
 
     useEffect(() => {
         fetchEvents();
@@ -38,8 +44,18 @@ const EventsPage = () => {
     const handlePageChange = (newPage) => {
         if (newPage >= 0 && newPage < totalPages) {
             setPage(newPage);
-            window.scrollTo(0, 0);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
         }
+    };
+
+    const handleSortChange = (e) => {
+        setSortBy(e.target.value);
+        setPage(0);
+    };
+
+    const toggleSortDirection = () => {
+        setSortDirection(prev => prev === 'asc' ? 'desc' : 'asc');
+        setPage(0);
     };
 
     return (
@@ -49,18 +65,73 @@ const EventsPage = () => {
             </div>
 
             <div className="main-content">
-                <h1>Événements disponibles</h1>
+                <div className="page-header">
+                    <h1>Événements disponibles</h1>
+                    <div className="view-controls">
+                        <button
+                            className={`view-btn ${viewMode === 'grid' ? 'active' : ''}`}
+                            onClick={() => setViewMode('grid')}
+                            title="Vue grille"
+                        >
+                            ⊞
+                        </button>
+                        <button
+                            className={`view-btn ${viewMode === 'list' ? 'active' : ''}`}
+                            onClick={() => setViewMode('list')}
+                            title="Vue liste"
+                        >
+                            ☰
+                        </button>
+                    </div>
+                </div>
 
-                {loading && <div className="loading">Chargement...</div>}
-                {error && <div className="error">{error}</div>}
+                <div className="toolbar">
+                    <div className="sort-controls">
+                        <label>Trier par:</label>
+                        <select value={sortBy} onChange={handleSortChange}>
+                            <option value="dateDebut">Date</option>
+                            <option value="prix">Prix</option>
+                            <option value="viewCount">Popularité</option>
+                            <option value="titre">Titre</option>
+                        </select>
+                        <button
+                            className="sort-direction-btn"
+                            onClick={toggleSortDirection}
+                            title={sortDirection === 'asc' ? 'Croissant' : 'Décroissant'}
+                        >
+                            {sortDirection === 'asc' ? '↑' : '↓'}
+                        </button>
+                    </div>
+                    <div className="results-count">
+                        {!loading && `${events.length} résultat(s)`}
+                    </div>
+                </div>
 
-                {!loading && events.length === 0 && (
-                    <div className="no-results">Aucun événement trouvé pour ces critères.</div>
+                {loading && (
+                    <div className="loading-container">
+                        <div className="spinner"></div>
+                        <p>Chargement des événements...</p>
+                    </div>
                 )}
 
-                <div className="events-grid">
-                    {events.map(event => (
-                        <EventCard key={event.id} event={event} />
+                {error && <div className="error-message">{error}</div>}
+
+                {!loading && events.length === 0 && (
+                    <div className="no-results">
+                        <p>Aucun événement trouvé pour ces critères.</p>
+                        <button onClick={() => handleSearch({})}>Réinitialiser les filtres</button>
+                    </div>
+                )}
+
+                <div className={`events-container ${viewMode}-view`}>
+                    {events.map((event, index) => (
+                        <div
+                            key={event.id}
+                            className="event-item"
+                            style={{ animationDelay: `${index * 0.05}s` }}
+                        >
+                            <EventCard event={event} viewMode={viewMode} />
+                        </div>
                     ))}
                 </div>
 
@@ -69,15 +140,19 @@ const EventsPage = () => {
                         <button
                             disabled={page === 0}
                             onClick={() => handlePageChange(page - 1)}
+                            className="pagination-btn"
                         >
-                            Précédent
+                            ← Précédent
                         </button>
-                        <span>Page {page + 1} sur {totalPages}</span>
+                        <div className="page-info">
+                            <span>Page {page + 1} sur {totalPages}</span>
+                        </div>
                         <button
                             disabled={page === totalPages - 1}
                             onClick={() => handlePageChange(page + 1)}
+                            className="pagination-btn"
                         >
-                            Suivant
+                            Suivant →
                         </button>
                     </div>
                 )}

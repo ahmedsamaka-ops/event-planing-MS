@@ -13,6 +13,7 @@ const Login = () => {
         setLoading(true);
         setError('');
         try {
+            // AuthService handles payload mapping and storage choice
             await AuthService.login(data);
             navigate('/');
         } catch (err) {

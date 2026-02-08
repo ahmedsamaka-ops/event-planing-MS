@@ -19,6 +19,11 @@ public interface ClientService {
     ClientResponseDTO registerClient(ClientRegistrationDTO registrationDTO);
 
     /**
+     * Crée un client à partir d'un événement d'inscription utilisateur
+     */
+    void createClientFromUser(UserRegisteredEvent event);
+
+    /**
      * Récupère un client par son ID
      */
     ClientResponseDTO getClientById(UUID id);
@@ -57,13 +62,12 @@ public interface ClientService {
      * Récupère l'historique des réservations d'un client
      */
     PageResponseDTO<ReservationHistoryDTO> getClientReservations(
-            UUID clientId, 
-            String status, 
-            String sortBy, 
+            UUID clientId,
+            String status,
+            String sortBy,
             String sortDirection,
-            int page, 
-            int size
-    );
+            int page,
+            int size);
 
     /**
      * Récupère le profil du client connecté

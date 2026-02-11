@@ -3,7 +3,7 @@ package com.gestion.events.gateway.controller;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -16,25 +16,25 @@ import java.util.Map;
 @Slf4j
 public class FallbackController {
 
-    @GetMapping("/client-service")
+    @RequestMapping("/client-service")
     public ResponseEntity<Map<String, Object>> clientServiceFallback() {
         log.warn("Client service is currently unavailable - fallback triggered");
         return buildFallbackResponse("Client Service");
     }
 
-    @GetMapping("/event-service")
+    @RequestMapping("/event-service")
     public ResponseEntity<Map<String, Object>> eventServiceFallback() {
         log.warn("Event service is currently unavailable - fallback triggered");
         return buildFallbackResponse("Event Service");
     }
 
-    @GetMapping("/reservation-service")
+    @RequestMapping("/reservation-service")
     public ResponseEntity<Map<String, Object>> reservationServiceFallback() {
         log.warn("Reservation service is currently unavailable - fallback triggered");
         return buildFallbackResponse("Reservation Service");
     }
 
-    @GetMapping("/auth-service")
+    @RequestMapping("/auth-service")
     public ResponseEntity<Map<String, Object>> authServiceFallback() {
         log.warn("Auth service is currently unavailable - fallback triggered");
         return buildFallbackResponse("Auth Service");

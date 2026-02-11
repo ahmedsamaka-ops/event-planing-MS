@@ -95,6 +95,21 @@ management:
     tracing:
       endpoint: http://localhost:9411/api/v2/spans
 
+# Resilience4j circuit breaker and timelimiter config for authService
+resilience4j:
+  timelimiter:
+    instances:
+      authService:
+        timeoutDuration: 5s
+  circuitbreaker:
+    instances:
+      authService:
+        registerHealthIndicator: true
+        slidingWindowSize: 100
+        minimumNumberOfCalls: 5
+        slidingWindowType: COUNT_BASED
+        waitDurationInOpenState: 10s
+
 # ============================================
 # LOGGING CONFIGURATION
 # ============================================

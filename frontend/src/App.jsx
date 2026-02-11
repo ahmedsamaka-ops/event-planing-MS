@@ -6,6 +6,7 @@ import UserDashboard from './components/UserDashboard';
 import ManagerDashboard from './components/ManagerDashboard';
 
 import EventsPage from './pages/EventsPage';
+import EventDetails from './components/EventDetails';
 
 const Home = () => (
   <div style={{ padding: '20px' }}>
@@ -35,7 +36,7 @@ function App() {
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route
           path="/"
-          lement={
+          element={
             <PrivateRoute>
               <Home />
             </PrivateRoute>

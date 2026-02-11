@@ -7,31 +7,33 @@ const UserDashboard = () => {
     const [activeTab, setActiveTab] = useState('profile');
 
     return (
-        <div className="container mx-auto px-4 py-8">
-            <h1 className="text-3xl font-bold mb-6">Tableau de bord</h1>
+        <div className="container">
+            <div className="dashboard-header">
+                <h1>Tableau de bord</h1>
+            </div>
 
-            <div className="flex border-b border-gray-200 mb-6">
+            <div className="flex border-b">
                 <button
-                    className={`py-2 px-4 font-medium ${activeTab === 'profile' ? 'border-b-2 border-indigo-600 text-indigo-600' : 'text-gray-500 hover:text-gray-700'}`}
+                    className={`${activeTab === 'profile' ? 'border-indigo-600' : ''}`}
                     onClick={() => setActiveTab('profile')}
                 >
                     Profil
                 </button>
                 <button
-                    className={`py-2 px-4 font-medium ${activeTab === 'reservations' ? 'border-b-2 border-indigo-600 text-indigo-600' : 'text-gray-500 hover:text-gray-700'}`}
+                    className={`${activeTab === 'reservations' ? 'border-indigo-600' : ''}`}
                     onClick={() => setActiveTab('reservations')}
                 >
                     Historique Réservations
                 </button>
                 <button
-                    className={`py-2 px-4 font-medium ${activeTab === 'notifications' ? 'border-b-2 border-indigo-600 text-indigo-600' : 'text-gray-500 hover:text-gray-700'}`}
+                    className={`${activeTab === 'notifications' ? 'border-indigo-600' : ''}`}
                     onClick={() => setActiveTab('notifications')}
                 >
                     Notifications
                 </button>
             </div>
 
-            <div className="bg-white rounded-lg shadow p-6">
+            <div className="bg-white rounded-lg shadow">
                 {activeTab === 'profile' && <UserProfile />}
                 {activeTab === 'reservations' && <ReservationHistory />}
                 {activeTab === 'notifications' && <NotificationList />}

@@ -4,7 +4,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.time.LocalDateTime;
@@ -16,25 +16,25 @@ import java.util.Map;
 @Slf4j
 public class FallbackController {
 
-    @RequestMapping("/client-service")
+    @RequestMapping(value = "/client-service", method = {RequestMethod.GET, RequestMethod.POST, RequestMethod.PUT, RequestMethod.DELETE, RequestMethod.OPTIONS})
     public ResponseEntity<Map<String, Object>> clientServiceFallback() {
         log.warn("Client service is currently unavailable - fallback triggered");
         return buildFallbackResponse("Client Service");
     }
 
-    @RequestMapping("/event-service")
+    @RequestMapping(value = "/event-service", method = {RequestMethod.GET, RequestMethod.POST, RequestMethod.PUT, RequestMethod.DELETE, RequestMethod.OPTIONS})
     public ResponseEntity<Map<String, Object>> eventServiceFallback() {
         log.warn("Event service is currently unavailable - fallback triggered");
         return buildFallbackResponse("Event Service");
     }
 
-    @RequestMapping("/reservation-service")
+    @RequestMapping(value = "/reservation-service", method = {RequestMethod.GET, RequestMethod.POST, RequestMethod.PUT, RequestMethod.DELETE, RequestMethod.OPTIONS})
     public ResponseEntity<Map<String, Object>> reservationServiceFallback() {
         log.warn("Reservation service is currently unavailable - fallback triggered");
         return buildFallbackResponse("Reservation Service");
     }
 
-    @RequestMapping("/auth-service")
+    @RequestMapping(value = "/auth-service", method = {RequestMethod.GET, RequestMethod.POST, RequestMethod.PUT, RequestMethod.DELETE, RequestMethod.OPTIONS})
     public ResponseEntity<Map<String, Object>> authServiceFallback() {
         log.warn("Auth service is currently unavailable - fallback triggered");
         return buildFallbackResponse("Auth Service");

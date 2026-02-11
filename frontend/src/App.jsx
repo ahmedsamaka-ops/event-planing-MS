@@ -4,27 +4,55 @@ import Register from './pages/Register';
 import ForgotPassword from './pages/ForgotPassword';
 import UserDashboard from './components/UserDashboard';
 import ManagerDashboard from './components/ManagerDashboard';
+import AuthService from './services/auth.service';
 
 import EventsPage from './pages/EventsPage';
 import EventDetails from './components/EventDetails';
 
 const Home = () => (
-  <div style={{ padding: '20px' }}>
+  <div className="home-container">
     <h1>Bienvenue sur le système de gestion d'événements</h1>
-    <p>Vous êtes connecté !</p>
-    <div style={{ marginTop: '20px' }}>
-      <a href="/events" style={{ marginRight: '10px' }}>Voir les événements</a>
+    <p>Vous êtes connecté ! Découvrez nos événements et gérez vos réservations.</p>
+    <div className="home-actions">
+      <a href="/events">Voir les événements</a>
+      <a href="/dashboard">Mon tableau de bord</a>
       <button onClick={() => {
-        localStorage.removeItem('user');
-        window.location.reload();
+        AuthService.logout();
+        window.location.href = '/login';
       }}>Déconnexion</button>
     </div>
   </div>
 );
 
 const PrivateRoute = ({ children }) => {
-  const user = JSON.parse(localStorage.getItem('user'));
+  const user = AuthService.getCurrentUser();
   return user ? children : <Navigate to="/login" />;
+};
+
+const RoleBasedRoute = ({ children, requiredRole }) => {
+  const user = AuthService.getCurrentUser();
+  
+  if (!user) {
+    return <Navigate to="/login" />;
+  }
+  
+  if (requiredRole && !user.roles?.includes(requiredRole)) {
+    return (
+      <div className="home-container">
+        <h2 style={{ color: '#e53e3e' }}>⛔ Accès refusé</h2>
+        <p>Vous n'avez pas les permissions nécessaires pour accéder à cette page.</p>
+        <div style={{ background: '#fed7d7', padding: '15px', borderRadius: '8px', marginTop: '20px' }}>
+          <p><strong>Rôle requis:</strong> {requiredRole}</p>
+          <p><strong>Vos rôles:</strong> {user.roles?.join(', ') || 'Aucun'}</p>
+        </div>
+        <div className="home-actions" style={{ marginTop: '30px' }}>
+          <a href="/">Retour à l'accueil</a>
+        </div>
+      </div>
+    );
+  }
+  
+  return children;
 };
 
 function App() {
@@ -57,9 +85,9 @@ function App() {
           </PrivateRoute>
         } />
         <Route path="/manager" element={
-          <PrivateRoute>
+          <RoleBasedRoute requiredRole="ROLE_MANAGER">
             <ManagerDashboard />
-          </PrivateRoute>
+          </RoleBasedRoute>
         } />
       </Routes>
     </Router>

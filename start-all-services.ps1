@@ -47,12 +47,13 @@ Write-Host ""
 
 # Define services in startup order
 $services = @(
-    @{Name = "Discovery Server"; Path = "discovery-server"; Port = 8761; Color = "Green" },
-    @{Name = "Auth Service"; Path = "auth-service"; Port = 8081; Color = "Blue" },
-    @{Name = "Client Service"; Path = "client-service"; Port = 8084; Color = "Magenta" },
-    @{Name = "Event Service"; Path = "event-service"; Port = 8082; Color = "Yellow" },
-    @{Name = "Reservation Service"; Path = "reservation-service"; Port = 8083; Color = "Cyan" },
-    @{Name = "API Gateway"; Path = "api-gateway"; Port = 8080; Color = "Red" }
+    @{Name = "Discovery Server"; Path = "discovery-server"; Port = 8761; Color = "Green"; Type = "maven" },
+    @{Name = "Auth Service"; Path = "auth-service"; Port = 8081; Color = "Blue"; Type = "maven" },
+    @{Name = "Client Service"; Path = "client-service"; Port = 8084; Color = "Magenta"; Type = "maven" },
+    @{Name = "Event Service"; Path = "event-service"; Port = 8082; Color = "Yellow"; Type = "maven" },
+    @{Name = "Reservation Service"; Path = "reservation-service"; Port = 8083; Color = "Cyan"; Type = "maven" },
+    @{Name = "API Gateway"; Path = "api-gateway"; Port = 8080; Color = "Red"; Type = "maven" },
+    @{Name = "Frontend"; Path = "frontend"; Port = 5173; Color = "White"; Type = "npm" }
 )
 
 # Function to check if Maven wrapper exists
@@ -68,7 +69,8 @@ function Start-Service {
         [string]$serviceName,
         [string]$servicePath,
         [int]$port,
-        [string]$color
+        [string]$color,
+        [string]$type = "maven"
     )
     
     $fullPath = Join-Path $rootDir $servicePath
@@ -78,23 +80,34 @@ function Start-Service {
         return $false
     }
     
-    if (-not (Test-MavenWrapper $fullPath)) {
-        Write-Host "❌ Maven wrapper not found in: $servicePath" -ForegroundColor Red
-        return $false
+    if ($type -eq "maven") {
+        if (-not (Test-MavenWrapper $fullPath)) {
+            Write-Host "❌ Maven wrapper not found in: $servicePath" -ForegroundColor Red
+            return $false
+        }
+        
+        Write-Host "Starting $serviceName on port $port..." -ForegroundColor $color
+        $command = "cd '$fullPath'; .\mvnw.cmd spring-boot:run"
+        Start-Process powershell -ArgumentList "-NoExit", "-Command", $command -WindowStyle Normal
     }
-    
-    Write-Host "Starting $serviceName on port $port..." -ForegroundColor $color
-    
-    # Start service in new window
-    $command = "cd '$fullPath'; .\mvnw.cmd spring-boot:run"
-    Start-Process powershell -ArgumentList "-NoExit", "-Command", $command -WindowStyle Normal
+    elseif ($type -eq "npm") {
+        $packageJson = Join-Path $fullPath "package.json"
+        if (-not (Test-Path $packageJson)) {
+            Write-Host "❌ package.json not found in: $servicePath" -ForegroundColor Red
+            return $false
+        }
+        
+        Write-Host "Starting $serviceName on port $port..." -ForegroundColor $color
+        $command = "cd '$fullPath'; npm run dev"
+        Start-Process powershell -ArgumentList "-NoExit", "-Command", $command -WindowStyle Normal
+    }
     
     return $true
 }
 
 # Start services with delays
 foreach ($service in $services) {
-    $started = Start-Service -serviceName $service.Name -servicePath $service.Path -port $service.Port -color $service.Color
+    $started = Start-Service -serviceName $service.Name -servicePath $service.Path -port $service.Port -color $service.Color -type $service.Type
     
     if ($started) {
         Write-Host "$($service.Name) started successfully" -ForegroundColor Green
@@ -127,6 +140,7 @@ Write-Host "  Auth Service:     http://localhost:8081" -ForegroundColor White
 Write-Host "  Event Service:    http://localhost:8082" -ForegroundColor White
 Write-Host "  Reservation:      http://localhost:8083" -ForegroundColor White
 Write-Host "  Client Service:   http://localhost:8084" -ForegroundColor White
+Write-Host "  Frontend:         http://localhost:5173" -ForegroundColor White
 Write-Host ""
 Write-Host "Press any key to exit this window..." -ForegroundColor Yellow
 $null = $Host.UI.RawUI.ReadKey("NoEcho,IncludeKeyDown")

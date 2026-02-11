@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { useSelector, useDispatch } from 'react-redux';
+import AuthService from '../services/auth.service';
 import ClientService from '../services/client.service';
 
 const UserProfile = () => {
-    const { user } = useSelector(state => state.auth);
+    const [user, setUser] = useState(null);
     const [isEditing, setIsEditing] = useState(false);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState(null);
@@ -15,14 +15,16 @@ const UserProfile = () => {
     });
 
     useEffect(() => {
-        if (user) {
+        const currentUser = AuthService.getCurrentUser();
+        setUser(currentUser);
+        if (currentUser) {
             setFormData({
-                firstName: user.firstName || 'Client',
-                lastName: user.lastName || 'Test',
-                email: user.username || ''
+                firstName: currentUser.firstName || '',
+                lastName: currentUser.lastName || '',
+                email: currentUser.email || currentUser.username || ''
             });
         }
-    }, [user]);
+    }, []);
 
     const handleChange = (e) => {
         setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -55,73 +57,80 @@ const UserProfile = () => {
     };
 
     return (
-        <div>
-            <div className="flex justify-between items-center mb-6">
-                <h2 className="text-xl font-semibold">Mon Profil</h2>
-                {!isEditing && (
-                    <button
-                        onClick={() => setIsEditing(true)}
-                        className="text-indigo-600 hover:text-indigo-800"
-                    >
-                        Modifier
-                    </button>
-                )}
+        <div className="user-profile">
+            <div className="profile-header">
+                <div className="profile-avatar">
+                    {user?.firstName?.charAt(0)?.toUpperCase() || user?.username?.charAt(0)?.toUpperCase() || 'U'}
+                </div>
+                <div className="profile-info">
+                    <h2>{user?.firstName} {user?.lastName}</h2>
+                    <p>{user?.email || user?.username}</p>
+                    <p style={{ fontSize: '13px', color: '#667eea', fontWeight: '600' }}>
+                        {user?.roles?.join(', ') || 'ROLE_CLIENT'}
+                    </p>
+                </div>
+                <div className="profile-actions">
+                    {!isEditing && (
+                        <button onClick={() => setIsEditing(true)} className="btn-secondary">
+                            ✏️ Modifier
+                        </button>
+                    )}
+                </div>
             </div>
 
             {success && (
-                <div className="mb-4 p-3 bg-green-100 border border-green-200 text-green-700 rounded">
-                    Profil mis à jour avec succès!
+                <div className="success-message">
+                    ✓ Profil mis à jour avec succès!
                 </div>
             )}
 
             {error && (
-                <div className="mb-4 p-3 bg-red-100 border border-red-200 text-red-700 rounded">
+                <div className="error-message">
                     {error}
                 </div>
             )}
 
-            <form onSubmit={handleSubmit} className="space-y-4 max-w-md">
-                <div>
-                    <label className="block text-sm font-medium text-gray-700">Nom</label>
+            <form onSubmit={handleSubmit}>
+                <div className="form-group">
+                    <label>Nom</label>
                     <input
                         type="text"
                         name="lastName"
                         value={formData.lastName}
                         onChange={handleChange}
                         disabled={!isEditing}
-                        className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 disabled:bg-gray-100 p-2 border"
                     />
                 </div>
-                <div>
-                    <label className="block text-sm font-medium text-gray-700">Prénom</label>
+                <div className="form-group">
+                    <label>Prénom</label>
                     <input
                         type="text"
                         name="firstName"
                         value={formData.firstName}
                         onChange={handleChange}
                         disabled={!isEditing}
-                        className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 disabled:bg-gray-100 p-2 border"
                     />
                 </div>
-                <div>
-                    <label className="block text-sm font-medium text-gray-700">Email</label>
+                <div className="form-group">
+                    <label>Email</label>
                     <input
                         type="email"
                         name="email"
                         value={formData.email}
                         disabled={true}
-                        className="mt-1 block w-full rounded-md border-gray-300 shadow-sm disabled:bg-gray-100 p-2 border text-gray-500"
+                        style={{ opacity: '0.6', cursor: 'not-allowed' }}
                     />
+                    <span style={{ color: '#718096', fontSize: '12px' }}>L'email ne peut pas être modifié</span>
                 </div>
 
                 {isEditing && (
-                    <div className="flex space-x-3 pt-4">
+                    <div style={{ display: 'flex', gap: '12px', marginTop: '20px' }}>
                         <button
                             type="submit"
                             disabled={loading}
-                            className={`bg-indigo-600 text-white px-4 py-2 rounded hover:bg-indigo-700 ${loading ? 'opacity-50 cursor-not-allowed' : ''}`}
+                            className="btn-primary"
                         >
-                            {loading ? 'Enregistrement...' : 'Enregistrer'}
+                            {loading ? 'Enregistrement...' : '💾 Enregistrer'}
                         </button>
                         <button
                             type="button"
@@ -131,9 +140,9 @@ const UserProfile = () => {
                                 setSuccess(false);
                             }}
                             disabled={loading}
-                            className="bg-gray-200 text-gray-800 px-4 py-2 rounded hover:bg-gray-300"
+                            className="btn-secondary"
                         >
-                            Annuler
+                            ✖ Annuler
                         </button>
                     </div>
                 )}

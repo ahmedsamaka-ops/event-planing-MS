@@ -4,7 +4,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import AuthService from '../services/auth.service';
 
 const Register = () => {
-    const { register, handleSubmit, watch, formState: { errors }, setError } = useForm();
+    const { register, handleSubmit, watch, formState: { errors }, setError, clearErrors } = useForm();
     const [loading, setLoading] = useState(false);
     const [formError, setFormError] = useState('');
     const navigate = useNavigate();
@@ -13,7 +13,8 @@ const Register = () => {
 
     const onSubmit = async (data) => {
         setLoading(true);
-        setError('');
+        setFormError('');
+        clearErrors();
         // Remove confirmPassword before sending
         const { confirmPassword: _, ...registerData } = data; // eslint-disable-line no-unused-vars
         try {

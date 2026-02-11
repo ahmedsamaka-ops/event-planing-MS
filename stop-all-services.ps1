@@ -28,5 +28,26 @@ else {
 }
 
 Write-Host ""
+
+# Find all Node processes (for frontend)
+$nodeProcesses = Get-Process -Name "node" -ErrorAction SilentlyContinue
+
+if ($nodeProcesses) {
+    Write-Host "Found $($nodeProcesses.Count) Node process(es) running" -ForegroundColor Yellow
+    Write-Host ""
+    
+    foreach ($process in $nodeProcesses) {
+        Write-Host "Stopping process: $($process.Id) - $($process.ProcessName)" -ForegroundColor Red
+        Stop-Process -Id $process.Id -Force
+    }
+    
+    Write-Host ""
+    Write-Host "All Node processes stopped" -ForegroundColor Green
+}
+else {
+    Write-Host "No Node processes found running" -ForegroundColor Yellow
+}
+
+Write-Host ""
 Write-Host "Press any key to exit..." -ForegroundColor Yellow
 $null = $Host.UI.RawUI.ReadKey("NoEcho,IncludeKeyDown")

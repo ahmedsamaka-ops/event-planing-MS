@@ -99,8 +99,16 @@ public class AuthService {
 
             // Load user details
             UserDetails userDetails = userDetailsService.loadUserByUsername(request.getUsername());
-            User user = userRepository.findByUsername(request.getUsername())
-                    .orElseThrow(() -> new RuntimeException("User not found"));
+            
+            // Support lookup by both username and email
+            User user;
+            if (request.getUsername().contains("@")) {
+                user = userRepository.findByEmail(request.getUsername())
+                        .orElseThrow(() -> new RuntimeException("User not found"));
+            } else {
+                user = userRepository.findByUsername(request.getUsername())
+                        .orElseThrow(() -> new RuntimeException("User not found"));
+            }
 
             // Generate tokens
             String accessToken = jwtService.generateToken(userDetails);

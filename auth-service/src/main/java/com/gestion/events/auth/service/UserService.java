@@ -35,13 +35,13 @@ public class UserService {
         // Check if username exists
         if (userRepository.existsByUsername(request.getUsername())) {
             log.warn("Username {} is already taken", request.getUsername());
-            throw new RuntimeException("Username is already taken");
+            throw new com.gestion.events.auth.exception.UsernameAlreadyTakenException("Username is already taken");
         }
 
         // Check if email exists
         if (userRepository.existsByEmail(request.getEmail())) {
             log.warn("Email {} is already in use", request.getEmail());
-            throw new RuntimeException("Email is already in use");
+            throw new com.gestion.events.auth.exception.EmailAlreadyInUseException("Email is already in use");
         }
 
         // Create new user

@@ -4,9 +4,9 @@ import { useNavigate, Link } from 'react-router-dom';
 import AuthService from '../services/auth.service';
 
 const Register = () => {
-    const { register, handleSubmit, watch, formState: { errors } } = useForm();
+    const { register, handleSubmit, watch, formState: { errors }, setError } = useForm();
     const [loading, setLoading] = useState(false);
-    const [error, setError] = useState('');
+    const [formError, setFormError] = useState('');
     const navigate = useNavigate();
 
     const password = watch('password');
@@ -20,7 +20,16 @@ const Register = () => {
             await AuthService.register(registerData);
             navigate('/login');
         } catch (err) {
-            setError(err.response?.data?.message || 'Erreur lors de l\'inscription');
+            const msg = err.response?.data?.message || 'Erreur lors de l\'inscription';
+            // Handle specific field errors
+            if (err.response?.status === 409 || (typeof msg === 'string' && msg.toLowerCase().includes('username'))) {
+                setError('username', { type: 'manual', message: msg });
+            } else if (err.response?.status === 409 || (typeof msg === 'string' && msg.toLowerCase().includes('email'))) {
+                setError('email', { type: 'manual', message: msg });
+            } else {
+                setError('_global', { type: 'manual', message: msg });
+                setFormError(msg);
+            }
         } finally {
             setLoading(false);
         }
@@ -29,8 +38,8 @@ const Register = () => {
     return (
         <div className="register-container">
             <h2>Inscription</h2>
-            {error && <div className="error-message">{error}</div>}
-            <form onSubmit={handleSubmit(onSubmit)}>
+            {formError && <div className="error-message">{formError}</div>}
+            {errors._global && <div className="error-message">{errors._global.message}</div>}            <form onSubmit={handleSubmit(onSubmit)}>
                 <div className="form-group">
                     <label>Nom d'utilisateur</label>
                     <input

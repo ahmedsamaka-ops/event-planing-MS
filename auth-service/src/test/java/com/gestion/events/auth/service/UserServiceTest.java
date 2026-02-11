@@ -80,11 +80,21 @@ class UserServiceTest {
     }
 
     @Test
-    @DisplayName("Should throw exception when username exists")
+    @DisplayName("Should throw UsernameAlreadyTakenException when username exists")
     void shouldThrowExceptionWhenUsernameExists() {
         when(userRepository.existsByUsername(anyString())).thenReturn(true);
 
-        assertThrows(RuntimeException.class, () -> userService.createUser(registerRequest));
+        assertThrows(com.gestion.events.auth.exception.UsernameAlreadyTakenException.class, () -> userService.createUser(registerRequest));
+        verify(userRepository, never()).save(any(User.class));
+    }
+
+    @Test
+    @DisplayName("Should throw EmailAlreadyInUseException when email exists")
+    void shouldThrowExceptionWhenEmailExists() {
+        when(userRepository.existsByUsername(anyString())).thenReturn(false);
+        when(userRepository.existsByEmail(anyString())).thenReturn(true);
+
+        assertThrows(com.gestion.events.auth.exception.EmailAlreadyInUseException.class, () -> userService.createUser(registerRequest));
         verify(userRepository, never()).save(any(User.class));
     }
 
